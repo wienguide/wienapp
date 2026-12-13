@@ -1,4 +1,4 @@
-// ZahnELGA – Oberfläche und Routing (kein Framework, keine Abhängigkeiten)
+// Dental App – Oberfläche und Routing (kein Framework, keine Abhängigkeiten)
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('nav');
@@ -95,7 +95,7 @@ function setChrome(eingeloggt) {
 }
 
 function setzeTitel(t) {
-  document.title = `${t} – ZahnELGA`;
+  document.title = `${t} – Dental App`;
   $app.focus({ preventScroll: true });
 }
 
@@ -107,7 +107,7 @@ function viewLogin() {
   const demo = ID_AUSTRIA_CONFIG.demoModus;
   $app.innerHTML = `
     <section class="login card">
-      <h1>ZahnELGA</h1>
+      <h1>Dental App</h1>
       <p class="lead">Ihr gesamter Zahnverlauf an einem Ort: Befunde, Behandlungen, Röntgenbilder und Kosten, dokumentiert von Ihren Zahnärztinnen und Zahnärzten.</p>
       ${loginFehler ? `<p class="fehler" role="alert">${esc(loginFehler)}</p>` : ''}
       <button class="btn id-austria" id="login-btn" type="button">Mit ID Austria anmelden</button>
@@ -282,13 +282,13 @@ function viewEintrag(id) {
     </article>`;
   document.getElementById('print-btn').addEventListener('click', () => window.print());
   document.getElementById('json-btn').addEventListener('click', () => {
-    exportiere({ schema: 'zahnelga-eintrag-v1', eintrag: e }, `zahnelga-${e.id}.json`);
+    exportiere({ schema: 'dental-app-eintrag-v1', eintrag: e }, `dental-app-${e.id}.json`);
   });
 }
 
 function viewZugriff() {
   setzeTitel('Zugriff und Protokoll');
-  const freigabe = JSON.parse(localStorage.getItem('zahnelga.freigabe') || '{"zahnordinationen":true}');
+  const freigabe = JSON.parse(localStorage.getItem('dental-app.freigabe') || '{"zahnordinationen":true}');
   $app.innerHTML = `
     <h1>Zugriff und Protokoll</h1>
 
@@ -320,16 +320,16 @@ function viewZugriff() {
     </section>`;
 
   document.getElementById('freigabe-zahn').addEventListener('change', (ev) => {
-    localStorage.setItem('zahnelga.freigabe', JSON.stringify({ zahnordinationen: ev.target.checked }));
+    localStorage.setItem('dental-app.freigabe', JSON.stringify({ zahnordinationen: ev.target.checked }));
   });
   document.getElementById('export-btn').addEventListener('click', () => {
     exportiere({
-      schema: 'zahnelga-export-v1',
+      schema: 'dental-app-export-v1',
       exportiert_am: new Date().toISOString(),
       patient: { name: PATIENT.name, geburtsdatum: PATIENT.geburtsdatum },
       eintraege: sortiereNeuFirst(EINTRAEGE),
       zugriffsprotokoll: ZUGRIFFE,
-    }, 'zahnelga-verlauf.json');
+    }, 'dental-app-verlauf.json');
   });
 }
 

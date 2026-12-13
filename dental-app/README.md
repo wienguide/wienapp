@@ -1,4 +1,4 @@
-# ZahnELGA – Zahnverlauf mit ID Austria
+# Dental App – Zahnverlauf mit ID Austria
 
 Prototyp einer ELGA-ähnlichen Anwendung, die nur den **Zahnverlauf** zeigt. Patientinnen und Patienten melden sich mit **ID Austria** an und sehen ihren gesamten Verlauf: Zahnschema, Befunde, Behandlungen, Röntgenaufnahmen, Überweisungen, Kosten und das Zugriffsprotokoll.
 
@@ -9,7 +9,7 @@ Prototyp einer ELGA-ähnlichen Anwendung, die nur den **Zahnverlauf** zeigt. Pat
 Die App ist statisch (HTML, CSS, JavaScript ohne Abhängigkeiten). Sie braucht einen einfachen Webserver, weil die Anmeldung mit `sessionStorage` und Hash-Routing arbeitet:
 
 ```bash
-cd zahnelga
+cd dental-app
 python3 -m http.server 8000
 ```
 
@@ -30,7 +30,7 @@ Die Sitzung endet nach 15 Minuten Inaktivität (`ID_AUSTRIA_CONFIG.sessionMinute
 ## Dateien
 
 ```
-zahnelga/
+dental-app/
 ├── index.html   Oberfläche und Einstiegspunkt
 ├── styles.css   Layout, Zahnschema-Farben, Druckansicht
 ├── app.js       Routing, Ansichten, Filter, Export

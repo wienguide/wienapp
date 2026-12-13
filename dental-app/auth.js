@@ -24,8 +24,8 @@ const DEMO_IDENTITY = {
 };
 
 const Auth = (() => {
-  const SESSION_KEY = 'zahnelga.session';
-  const PKCE_KEY = 'zahnelga.pkce';
+  const SESSION_KEY = 'dental-app.session';
+  const PKCE_KEY = 'dental-app.pkce';
 
   const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
