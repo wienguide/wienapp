@@ -35,6 +35,7 @@ const EINTRAEGE = [
     titel: 'Panorama-Röntgen (OPG)',
     text: 'Keine Auffälligkeiten an Kiefergelenken und Kieferhöhlen. Zahn 48 retiniert.',
     behandler: PRAXEN.roentgen, kosten: 0, kassenanteil: 0,
+    bilder: [{ titel: 'Panorama (OPG)', alt: 'Testbild Panorama-Röntgen: Ober- und Unterkiefer, Zahn 48 retiniert', src: ROENTGEN_BILDER.opg() }],
   },
   {
     id: 'e4', datum: '2026-09-15', typ: 'befund', zaehne: [48], status: 'final',
@@ -53,6 +54,7 @@ const EINTRAEGE = [
     titel: 'Wurzelkanalbehandlung (3 Kanäle)',
     text: 'Pulpitis irreversibel, Wurzelkanäle aufbereitet und obturiert. Aufbaufüllung gesetzt.',
     behandler: PRAXEN.test, material: 'Guttapercha, Komposit', zustand: 'wurzelbehandlung', kosten: 480, kassenanteil: 180,
+    bilder: [{ titel: 'Kontroll-Periapikal 16', alt: 'Testbild periapikal Zahn 16 nach Wurzelkanalfüllung', src: ROENTGEN_BILDER.periapikal() }],
   },
   {
     id: 'e7', datum: '2025-06-03', typ: 'prophylaxe', zaehne: [], status: 'final',
@@ -89,6 +91,12 @@ const EINTRAEGE = [
     titel: 'Bissflügelaufnahmen',
     text: 'Vier Bissflügelaufnahmen, approximale Flächen ohne Läsion.',
     behandler: PRAXEN.roentgen, kosten: 0, kassenanteil: 0,
+    bilder: [
+      { titel: 'Bissflügel rechts 1', alt: 'Testbild Bissflügel, unauffällig', src: ROENTGEN_BILDER.bissfluegel('normal') },
+      { titel: 'Bissflügel rechts 2', alt: 'Testbild Bissflügel mit Füllung', src: ROENTGEN_BILDER.bissfluegel('fuellung') },
+      { titel: 'Bissflügel links 1', alt: 'Testbild Bissflügel mit Karies approximal', src: ROENTGEN_BILDER.bissfluegel('karies') },
+      { titel: 'Bissflügel links 2', alt: 'Testbild Bissflügel, unauffällig', src: ROENTGEN_BILDER.bissfluegel('normal') },
+    ],
   },
 ];
 

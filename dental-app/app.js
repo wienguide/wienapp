@@ -275,15 +275,71 @@ function viewEintrag(id) {
       </dl>
       <h2>Befund und Beschreibung</h2>
       <p>${esc(e.text)}</p>
+      ${e.bilder ? `<h2>Röntgenbilder</h2>${galerieHtml(e.bilder)}` : ''}
       <div class="aktionen nicht-drucken">
         <button class="btn ghost" type="button" id="print-btn">Drucken</button>
         <button class="btn ghost" type="button" id="json-btn">Als Datei exportieren</button>
       </div>
-    </article>`;
+    </article>
+    <dialog id="bild-dialog" class="bild-dialog" aria-label="Röntgenbild vergrößert">
+      <button type="button" class="btn ghost small" id="bild-schliessen">Schließen</button>
+      <img id="bild-gross" alt="">
+    </dialog>`;
   document.getElementById('print-btn').addEventListener('click', () => window.print());
   document.getElementById('json-btn').addEventListener('click', () => {
-    exportiere({ schema: 'dental-app-eintrag-v1', eintrag: e }, `dental-app-${e.id}.json`);
+    exportiere({ schema: 'dental-app-eintrag-v1', eintrag: ohneBilderdaten(e) }, `dental-app-${e.id}.json`);
   });
+  bindeGalerie();
+}
+
+// Galerie für Röntgenbilder (Klick öffnet das Bild groß im Dialog)
+function galerieHtml(bilder) {
+  return `<div class="galerie">${bilder.map((b, i) => `
+    <figure>
+      <button type="button" class="bild-btn" data-bild="${i}" aria-label="${esc(b.alt)} vergrößern">
+        <img src="${b.src}" alt="${esc(b.alt)}" loading="lazy">
+      </button>
+      <figcaption>${esc(b.titel)}</figcaption>
+    </figure>`).join('')}</div>`;
+}
+
+function bindeGalerie() {
+  const dialog = document.getElementById('bild-dialog');
+  if (!dialog) return;
+  const bilder = [...document.querySelectorAll('.bild-btn')].map((btn) => btn.querySelector('img'));
+  document.querySelectorAll('.bild-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const img = bilder[Number(btn.dataset.bild)];
+    const gross = document.getElementById('bild-gross');
+    gross.src = img.src;
+    gross.alt = img.alt;
+    dialog.showModal();
+  }));
+  document.getElementById('bild-schliessen').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (ev) => { if (ev.target === dialog) dialog.close(); });
+}
+
+// Bildinhalte (große Data-URLs) nicht in den JSON-Export übernehmen
+function ohneBilderdaten(e) {
+  const { bilder, ...rest } = e;
+  return bilder ? { ...rest, bilder: bilder.map(({ titel, alt }) => ({ titel, alt })) } : rest;
+}
+
+// Alle Röntgenbilder im Überblick
+function viewRoentgen() {
+  setzeTitel('Röntgen');
+  const eintraege = sortiereNeuFirst(EINTRAEGE.filter((e) => e.bilder));
+  const anzahl = eintraege.reduce((a, e) => a + e.bilder.length, 0);
+  $app.innerHTML = `
+    <h1>Röntgenbilder</h1>
+    <p class="meta">${anzahl} Bilder aus ${eintraege.length} Terminen. Testbilder, nur zur Demonstration.</p>
+    ${eintraege.map((e) => `
+      <section class="card">
+        <h2><a href="#/eintrag/${e.id}">${fmtDatum(e.datum)} · ${esc(e.titel)}</a></h2>
+        <p class="meta">${esc(e.behandler.name)} · ${esc(e.behandler.praxis)}</p>
+        ${galerieHtml(e.bilder)}
+      </section>`).join('')}
+    <div class="nicht-drucken">${eintraege.length ? '' : '<p class="leer">Keine Röntgenbilder vorhanden.</p>'}</div>`;
+  bindeGalerie();
 }
 
 function viewZugriff() {
@@ -327,7 +383,7 @@ function viewZugriff() {
       schema: 'dental-app-export-v1',
       exportiert_am: new Date().toISOString(),
       patient: { name: PATIENT.name, geburtsdatum: PATIENT.geburtsdatum },
-      eintraege: sortiereNeuFirst(EINTRAEGE),
+      eintraege: sortiereNeuFirst(EINTRAEGE).map(ohneBilderdaten),
       zugriffsprotokoll: ZUGRIFFE,
     }, 'dental-app-verlauf.json');
   });
@@ -361,6 +417,7 @@ function route() {
   let m;
   if (pfad === '/' || pfad === '/login' || pfad === '/uebersicht') return viewUebersicht();
   if (pfad === '/verlauf') return viewVerlauf();
+  if (pfad === '/roentgen') return viewRoentgen();
   if ((m = pfad.match(/^\/zahn\/(\d{2})$/))) return viewZahn(m[1]);
   if ((m = pfad.match(/^\/eintrag\/([\w-]+)$/))) return viewEintrag(m[1]);
   if (pfad === '/zugriff') return viewZugriff();

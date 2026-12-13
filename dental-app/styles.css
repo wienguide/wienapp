@@ -189,6 +189,24 @@ th { color: var(--muted); font-weight: 600; font-size: .85rem; }
 .schalter { display: flex; align-items: center; gap: .6rem; font-weight: 600; cursor: pointer; }
 .schalter input { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
 
+/* Röntgenbilder */
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .9rem; margin: .5rem 0 1rem; }
+.galerie figure { margin: 0; }
+.bild-btn {
+  display: block; width: 100%; padding: 0; border: 1px solid #222; border-radius: 10px;
+  overflow: hidden; background: #000; cursor: zoom-in;
+}
+.bild-btn img { display: block; width: 100%; height: auto; }
+.bild-btn:hover { border-color: var(--primary); }
+.galerie figcaption { font-size: .88rem; color: var(--muted); margin-top: .3rem; }
+.bild-dialog {
+  border: none; border-radius: 12px; padding: 1rem; max-width: 95vw; max-height: 95vh;
+  background: #111; color: #fff;
+}
+.bild-dialog::backdrop { background: rgba(0,0,0,.75); }
+.bild-dialog img { display: block; max-width: 90vw; max-height: 82vh; margin-top: .5rem; }
+.bild-dialog .btn.ghost { color: #fff; border-color: #fff; }
+
 /* Druck */
 @media print {
   .topbar, .footer, .nicht-drucken, .skip { display: none !important; }
