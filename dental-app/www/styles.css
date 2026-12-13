@@ -1,11 +1,14 @@
 :root {
-  --primary: #0f766e;
-  --primary-dark: #115e59;
-  --bg: #f4f7f7;
+  --primary: #1b2a4a;
+  --primary-dark: #0f1a33;
+  --accent: #ff7a59;
+  --accent-dark: #e8613f;
+  --soft: #eaf0fb;
+  --bg: #f5f7fb;
   --card: #ffffff;
   --text: #1f2937;
   --muted: #5b6573;
-  --border: #d7e0e0;
+  --border: #dde3ee;
   --danger: #b91c1c;
   --radius: 14px;
 
@@ -30,7 +33,7 @@ body {
   display: flex;
   flex-direction: column;
 }
-a { color: var(--primary-dark); }
+a { color: var(--primary); }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 .5rem; }
 h1 { font-size: 1.6rem; }
 h2 { font-size: 1.15rem; }
@@ -51,10 +54,10 @@ h3 { font-size: 1rem; }
 .brand { color: #fff; text-decoration: none; display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; }
 .topbar nav { display: flex; gap: .25rem; flex-wrap: wrap; flex: 1; }
 .topbar nav a {
-  color: #d1f5f1; text-decoration: none; padding: .4rem .75rem; border-radius: 8px;
+  color: #d6def0; text-decoration: none; padding: .4rem .75rem; border-radius: 8px;
 }
 .topbar nav a:hover { background: var(--primary-dark); color: #fff; }
-.topbar nav a.aktiv { background: #fff; color: var(--primary-dark); font-weight: 600; }
+.topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; font-weight: 600; }
 .topbar .btn.ghost { color: #fff; border-color: #fff; background: transparent; }
 .topbar .btn.ghost:hover { background: var(--primary-dark); }
 
@@ -76,10 +79,10 @@ main:focus { outline: none; }
 }
 .btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
 .btn.ghost { background: transparent; color: var(--primary-dark); }
-.btn.ghost:hover { background: #e6f2f1; }
+.btn.ghost:hover { background: var(--soft); }
 .btn.small { padding: .35rem .75rem; font-size: .9rem; }
-.btn.id-austria { background: #0b4f9c; border-color: #0b4f9c; width: 100%; font-size: 1.05rem; padding: .85rem; }
-.btn.id-austria:hover { background: #083c77; border-color: #083c77; }
+.btn.id-austria { background: var(--accent); border-color: var(--accent); color: #1b1b1b; width: 100%; font-size: 1.05rem; padding: .85rem; }
+.btn.id-austria:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
 
 .meta { color: var(--muted); font-size: .92rem; margin: .15rem 0; }
 .leer { color: var(--muted); padding: 1rem 0; }
@@ -88,7 +91,7 @@ main:focus { outline: none; }
 
 /* Anmeldung */
 .login { max-width: 460px; margin: 2rem auto; }
-.login h1 { font-size: 1.9rem; color: var(--primary-dark); }
+.login h1 { font-size: 1.9rem; color: var(--primary); }
 .lead { font-size: 1.05rem; }
 .vertrauen { padding-left: 1.2rem; color: var(--muted); font-size: .95rem; }
 
@@ -138,14 +141,14 @@ main:focus { outline: none; }
 .kosten dt { color: var(--muted); }
 .kosten dd { margin: 0; font-weight: 600; text-align: right; }
 
-.eintrag { border: 1px solid var(--border); border-left: 5px solid var(--primary); background: #fff; border-radius: 10px; margin-bottom: .6rem; }
+.eintrag { border: 1px solid var(--border); border-left: 5px solid var(--accent); background: #fff; border-radius: 10px; margin-bottom: .6rem; }
 .eintrag.typ-roentgen { border-left-color: #6366f1; }
-.eintrag.typ-behandlung { border-left-color: #0f766e; }
+.eintrag.typ-behandlung { border-left-color: #1b2a4a; }
 .eintrag.typ-befund { border-left-color: #dc2626; }
-.eintrag.typ-prophylaxe { border-left-color: #10b981; }
+.eintrag.typ-prophylaxe { border-left-color: #14b8a6; }
 .eintrag.typ-ueberweisung { border-left-color: #ca8a04; }
 .eintrag > a { display: flex; gap: 1rem; padding: .8rem 1rem; text-decoration: none; color: inherit; }
-.eintrag > a:hover { background: #f7fbfb; }
+.eintrag > a:hover { background: #f7f9fd; }
 .eintrag .datum { min-width: 6.5rem; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .92rem; padding-top: .15rem; }
 .eintrag .inhalt { flex: 1; }
 .eintrag h3 { margin: .25rem 0 .1rem; }
@@ -153,7 +156,7 @@ main:focus { outline: none; }
 
 .badge {
   display: inline-block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
-  background: #e6f2f1; color: var(--primary-dark); padding: .1rem .5rem; border-radius: 999px; margin-right: .3rem;
+  background: var(--soft); color: var(--primary-dark); padding: .1rem .5rem; border-radius: 999px; margin-right: .3rem;
 }
 .badge.geplant { background: #fef3c7; color: #92400e; }
 
@@ -187,7 +190,7 @@ th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(-
 th { color: var(--muted); font-weight: 600; font-size: .85rem; }
 
 .schalter { display: flex; align-items: center; gap: .6rem; font-weight: 600; cursor: pointer; }
-.schalter input { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
+.schalter input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
 
 /* Röntgenbilder */
 .galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .9rem; margin: .5rem 0 1rem; }
@@ -197,7 +200,7 @@ th { color: var(--muted); font-weight: 600; font-size: .85rem; }
   overflow: hidden; background: #000; cursor: zoom-in;
 }
 .bild-btn img { display: block; width: 100%; height: auto; }
-.bild-btn:hover { border-color: var(--primary); }
+.bild-btn:hover { border-color: var(--accent); }
 .galerie figcaption { font-size: .88rem; color: var(--muted); margin-top: .3rem; }
 .bild-dialog {
   border: none; border-radius: 12px; padding: 1rem; max-width: 95vw; max-height: 95vh;
@@ -226,7 +229,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
     box-shadow: 0 -2px 8px rgba(0,0,0,.12);
   }
   .topbar nav a { font-size: .8rem; padding: .4rem .35rem; text-align: center; flex: 1; }
-  .topbar nav a.aktiv { background: #fff; }
+  .topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; }
   main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
   .footer { padding-bottom: 5.5rem; }
   .raster { grid-template-columns: minmax(0, 1fr); }
