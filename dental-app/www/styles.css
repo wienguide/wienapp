@@ -229,7 +229,8 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .topbar nav a.aktiv { background: #fff; }
   main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
   .footer { padding-bottom: 5.5rem; }
-  .raster { grid-template-columns: 1fr; }
+  .raster { grid-template-columns: minmax(0, 1fr); }
+  .raster > * { min-width: 0; }
   .kiefer { min-width: 0; }
   .zahn { width: 34px; height: 40px; font-size: .8rem; }
   .reihe { gap: 3px; }
