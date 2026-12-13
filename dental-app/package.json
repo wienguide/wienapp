@@ -1,0 +1,22 @@
+{
+  "name": "dental-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dental App: Zahnverlauf für Web, iOS und Android (Prototyp mit Testdaten)",
+  "scripts": {
+    "web": "python3 -m http.server 8000 --directory www",
+    "setup": "npm install && npx cap add android && npx cap add ios && npx cap sync",
+    "sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  },
+  "license": "UNLICENSED"
+}

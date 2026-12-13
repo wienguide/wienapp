@@ -213,3 +213,30 @@ th { color: var(--muted); font-weight: 600; font-size: .85rem; }
   body { background: #fff; }
   .card { box-shadow: none; border-color: #999; }
 }
+
+/* Smartphones: Navigation als feste Leiste unten, Gerätebereiche berücksichtigen */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+@media (max-width: 700px) {
+  .topbar { padding-top: calc(.6rem + env(safe-area-inset-top)); }
+  .topbar nav {
+    position: fixed; left: 0; right: 0;
+    bottom: 0; flex: none; order: 9;
+    background: var(--primary-dark); justify-content: space-around;
+    padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); z-index: 5;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.12);
+  }
+  .topbar nav a { font-size: .8rem; padding: .4rem .35rem; text-align: center; flex: 1; }
+  .topbar nav a.aktiv { background: #fff; }
+  main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .footer { padding-bottom: 5.5rem; }
+  .raster { grid-template-columns: 1fr; }
+  .kiefer { min-width: 0; }
+  .zahn { width: 34px; height: 40px; font-size: .8rem; }
+  .reihe { gap: 3px; }
+  .mitte { width: 10px; }
+  .zahn-gross { width: 64px; height: 74px; font-size: 1.4rem; }
+  .filter label { flex: 1 1 40%; }
+  .filter select, .filter input { min-width: 0; width: 100%; }
+  .fakten { grid-template-columns: 1fr; gap: .1rem; }
+  .fakten dt { margin-top: .5rem; }
+}

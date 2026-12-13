@@ -1,0 +1,6 @@
+{
+  "appId": "app.dentalapp.demo",
+  "appName": "Dental App",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

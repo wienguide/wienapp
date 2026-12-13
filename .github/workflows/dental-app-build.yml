@@ -1,0 +1,61 @@
+name: Dental App – Android und iOS bauen
+
+on:
+  push:
+    paths:
+      - "dental-app/**"
+      - ".github/workflows/dental-app-build.yml"
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android-APK (Debug)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dental-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Abhängigkeiten und Android-Projekt erzeugen
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+          chmod +x android/gradlew
+      - name: APK bauen
+        working-directory: dental-app/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dental-app-android-debug
+          path: dental-app/android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    name: iOS-Simulator-Build
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: dental-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Abhängigkeiten und iOS-Projekt erzeugen
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+      - name: Xcode-Build (ohne Signatur, für den Simulator)
+        working-directory: dental-app/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build

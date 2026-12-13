@@ -6,14 +6,36 @@ Prototyp einer ELGA-ähnlichen Anwendung, die nur den **Zahnverlauf** zeigt. Pat
 
 ## Starten
 
-Die App ist statisch (HTML, CSS, JavaScript ohne Abhängigkeiten). Sie braucht einen einfachen Webserver, weil die Anmeldung mit `sessionStorage` und Hash-Routing arbeitet:
+Die App ist ein Web-Projekt im Ordner `www/`. Mit Capacitor läuft sie zusätzlich als App auf Android und iOS.
+
+### Im Browser (Web)
 
 ```bash
 cd dental-app
-python3 -m http.server 8000
+npm run web
 ```
 
-Dann im Browser `http://localhost:8000` öffnen und auf **Mit ID Austria anmelden** klicken. Im Demo-Modus wird die Anmeldung simuliert.
+Dann `http://localhost:8000` öffnen und auf **Mit ID Austria anmelden** klicken. Im Demo-Modus wird die Anmeldung simuliert.
+
+### Als Android- und iOS-App (lokal)
+
+Voraussetzung: Node.js 22. Für Android zusätzlich Android Studio, für iOS ein Mac mit Xcode.
+
+```bash
+cd dental-app
+npm run setup      # einmalig: Abhängigkeiten, android/ und ios/ erzeugen
+npm run android    # öffnet Android Studio, dort "Run"
+npm run ios        # öffnet Xcode (nur auf dem Mac), dort Simulator wählen und "Run"
+```
+
+Nach Änderungen an `www/` genügt `npm run sync`.
+
+### Als fertige Builds von GitHub
+
+Die Action `.github/workflows/dental-app-build.yml` baut bei jedem Push auf `dental-app/**`:
+
+- **Android:** Debug-APK, als Artefakt `dental-app-android-debug` im Actions-Lauf herunterladbar. Auf dem Android-Gerät installieren (Installation aus unbekannten Quellen erlauben).
+- **iOS:** Build für den Simulator ohne Signatur. Ein Installieren auf dem iPhone braucht einen Apple-Developer-Account und Signatur.
 
 ## Funktionen
 
@@ -31,11 +53,15 @@ Die Sitzung endet nach 15 Minuten Inaktivität (`ID_AUSTRIA_CONFIG.sessionMinute
 
 ```
 dental-app/
-├── index.html   Oberfläche und Einstiegspunkt
-├── styles.css   Layout, Zahnschema-Farben, Druckansicht
-├── app.js       Routing, Ansichten, Filter, Export
-├── auth.js      ID-Austria-Anmeldung (OIDC, Authorization Code mit PKCE)
-├── data.js      Testdaten (fiktive Person, Praxen, Einträge, Zugriffsprotokoll)
+├── www/
+│   ├── index.html   Oberfläche und Einstiegspunkt
+│   ├── styles.css   Layout, Zahnschema-Farben, Druckansicht, Mobil-Navigation
+│   ├── app.js       Routing, Ansichten, Filter, Export
+│   ├── auth.js      ID-Austria-Anmeldung (OIDC, Authorization Code mit PKCE)
+│   ├── data.js      Testdaten (fiktive Person, Praxen, Einträge, Zugriffsprotokoll)
+│   └── roentgen.js  Röntgen-Testbilder (SVG, schematisch)
+├── capacitor.config.json   App-Name und Web-Ordner für Android und iOS
+├── package.json            Scripts und Capacitor-Abhängigkeiten
 └── README.md
 ```
 
