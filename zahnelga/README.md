@@ -1,0 +1,90 @@
+# ZahnELGA – Zahnverlauf mit ID Austria
+
+Prototyp einer ELGA-ähnlichen Anwendung, die nur den **Zahnverlauf** zeigt. Patientinnen und Patienten melden sich mit **ID Austria** an und sehen ihren gesamten Verlauf: Zahnschema, Befunde, Behandlungen, Röntgenaufnahmen, Überweisungen, Kosten und das Zugriffsprotokoll.
+
+> Dieser Stand ist ein **Prototyp mit fiktiven Testdaten**. Er ist nicht für echte Gesundheitsdaten freigegeben.
+
+## Starten
+
+Die App ist statisch (HTML, CSS, JavaScript ohne Abhängigkeiten). Sie braucht einen einfachen Webserver, weil die Anmeldung mit `sessionStorage` und Hash-Routing arbeitet:
+
+```bash
+cd zahnelga
+python3 -m http.server 8000
+```
+
+Dann im Browser `http://localhost:8000` öffnen und auf **Mit ID Austria anmelden** klicken. Im Demo-Modus wird die Anmeldung simuliert.
+
+## Funktionen
+
+| Bereich | Inhalt |
+|---|---|
+| Übersicht | Zahnschema (FDI-Zählweise 11–48), Status je Zahn, nächste Vorsorge, geplante Behandlungen, Kosten des laufenden Jahres |
+| Verlauf | Alle Einträge, filterbar nach Art, Jahr, Zahn und Stichwort |
+| Zahn-Detail | Aktueller Zustand und kompletter Verlauf eines Zahns |
+| Eintrag | Befund, Material, Behandelnde, Kosten, Kassen- und Eigenanteil, Drucken, Export als JSON |
+| Zugriff und Protokoll | Wer hat wann zugegriffen, Freigabe für Zahnordinationen, Gesamtexport aller Daten |
+
+Die Sitzung endet nach 15 Minuten Inaktivität (`ID_AUSTRIA_CONFIG.sessionMinuten`).
+
+## Dateien
+
+```
+zahnelga/
+├── index.html   Oberfläche und Einstiegspunkt
+├── styles.css   Layout, Zahnschema-Farben, Druckansicht
+├── app.js       Routing, Ansichten, Filter, Export
+├── auth.js      ID-Austria-Anmeldung (OIDC, Authorization Code mit PKCE)
+├── data.js      Testdaten (fiktive Person, Praxen, Einträge, Zugriffsprotokoll)
+└── README.md
+```
+
+## ID Austria anbinden
+
+Die Anmeldung ist als OpenID-Connect-Flow mit PKCE vorbereitet. Um sie produktiv zu nutzen, sind folgende Schritte nötig:
+
+1. **Anbindung beantragen.** ID Austria stellt Client-Zugangsdaten nur für registrierte Anwendungen bereit. Die Registrierung und die offiziellen Endpunkte stehen in der Dokumentation des Anbieters. Diese Werte sind hier bewusst leer gelassen und dürfen nicht geraten werden.
+2. **Konfiguration eintragen** in `auth.js`:
+   ```js
+   const ID_AUSTRIA_CONFIG = {
+     demoModus: false,
+     clientId: '<Client-ID aus der Registrierung>',
+     authorizeUrl: '<Autorisierungsendpunkt laut Doku>',
+     scope: 'openid profile',
+     // ...
+   };
+   ```
+3. **Backend für den Token-Austausch.** Der Code wird nicht im Browser gegen Tokens getauscht, weil dafür das Client-Secret nötig ist. Das Backend muss `POST /api/auth/id-austria/callback` bereitstellen:
+   - Eingabe: `code`, `code_verifier`, `redirect_uri`
+   - Ablauf: Token-Endpunkt aufrufen, ID-Token prüfen (Signatur, `iss`, `aud`, `exp`, `nonce`), Identität aufbauen.
+   - Ausgabe: `{ "identity": { "name", "geburtsdatum", "sub", "quelle" } }`
+   - Das Backend setzt die Sitzung als `HttpOnly`-, `Secure`- und `SameSite=Strict`-Cookie. Die Sitzung liegt dann nicht mehr im Browser-Speicher.
+4. **State und Nonce** werden bei jeder Anmeldung neu erzeugt und serverseitig geprüft. Der aktuelle Code prüft den `state` im Browser.
+
+## Was für den Echtbetrieb fehlt
+
+Dieser Prototyp ersetzt weder ein Praxisverwaltungssystem noch die ELGA-Infrastruktur. Vor einem echten Einsatz sind mindestens folgende Punkte zu klären:
+
+- **ELGA-Anbindung.** Zahnärztinnen und Zahnärzte schreiben ihre Einträge über das Praxissystem in ELGA. Dafür sind die ELGA-Vorgaben (ELGA-Gesundheitsdiensteanbieter, Schnittstellen, Dokumentenformate, z. B. CDA/HL7) und die Anbindung über das ELGA-Portal einzuhalten. Die Datenstruktur in `data.js` ist nur eine vereinfachte Darstellung.
+- **Berechtigungen und Widerspruch.** Die Freigabe ist derzeit nur simuliert. Im Echtbetrieb braucht es eine serverseitige Prüfung jedes Zugriffs. Der ELGA-Widerspruch und Notfallzugriffe sind gesetzlich geregelt und müssen exakt umgesetzt werden.
+- **Protokollierung.** Jeder lesende Zugriff muss serverseitig und unveränderbar protokolliert werden. Die Anzeige hier ist nur Testdaten.
+- **Datenschutz (DSGVO).** Gesundheitsdaten sind besondere Kategorien (Art. 9 DSGVO). Nötig sind u. a. Verarbeitungsverzeichnis, Datenschutz-Folgenabschätzung, Auftragsverarbeitung, Speicherung in der EU bzw. in Österreich und eine Löschstrategie. Eine rechtliche Prüfung durch Fachleute ist unverzichtbar.
+- **Sicherheit.** Transportverschlüsselung (TLS), Schutz vor XSS (eine Content-Security-Policy ist vorgesehen), CSRF-Schutz am Backend, Rate-Limits und Sicherheitsaudit. Die Einträge werden im Frontend bereits escaped (`esc()` in `app.js`), das reicht aber nicht als alleinige Maßnahme.
+- **Barrierefreiheit.** Tastaturbedienung und Kontraste sind berücksichtigt. Vor dem Launch fehlt eine formale Prüfung (WCAG 2.1 AA) und ein Test mit Screenreadern.
+- **Zahnschema.** Die Farben sind nur zur Orientierung gedacht. Die Zustände müssen fachlich mit Zahnärztinnen und Zahnärzten abgestimmt werden.
+
+## Datenmodell (vereinfacht)
+
+```
+Eintrag {
+  id, datum, typ,            // typ: untersuchung | prophylaxe | befund | behandlung | roentgen | ueberweisung
+  zaehne: [FDI-Nummern],     // z. B. [16]
+  titel, text,
+  behandler: { name, praxis, fachrichtung },
+  status,                    // final | geplant
+  zustand?,                  // setzt den Zahnstatus (karies, fuellung, krone, ...)
+  material?, kosten?, kassenanteil?
+}
+```
+
+In der Produktion sollte das Format an FHIR-Ressourcen (z. B. `Procedure`, `Observation`, `DiagnosticReport`) bzw. die ELGA-Dokumenttypen angelehnt werden.

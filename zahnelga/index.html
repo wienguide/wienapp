@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ZahnELGA</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#app">Zum Inhalt springen</a>
+  <header class="topbar">
+    <a href="#/uebersicht" class="brand" aria-label="ZahnELGA Startseite">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c-2.2 0-4 1.8-4 4.2 0 2.6 1 4.6 1.3 6.6.5 3.1.9 7.2 2.2 7.2 1.3 0 1.6-3.6 2.5-3.6s1.2 3.6 2.5 3.6c1.3 0 1.7-4.1 2.2-7.2.3-2 1.3-4 1.3-6.6C17 4.8 15.2 3 13 3c-1.2 0-1.9.6-3 .6S8.2 3 7 3z" fill="currentColor"/></svg>
+      <span>ZahnELGA</span>
+    </a>
+    <nav id="nav" aria-label="Hauptmenü" hidden>
+      <a href="#/uebersicht">Übersicht</a>
+      <a href="#/verlauf">Verlauf</a>
+      <a href="#/zugriff">Zugriff und Protokoll</a>
+    </nav>
+    <button id="logout-btn" class="btn ghost small" type="button" hidden>Abmelden</button>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="footer">Prototyp mit fiktiven Testdaten. Keine echten Gesundheitsdaten.</footer>
+
+  <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
