@@ -8,7 +8,8 @@
     "setup": "npm install && npx cap add android && npx cap add ios && npx cap sync",
     "sync": "npx cap sync",
     "android": "npx cap open android",
-    "ios": "npx cap open ios"
+    "ios": "npx cap open ios",
+    "build:html": "python3 scripts/build-single-html.py"
   },
   "dependencies": {
     "@capacitor/core": "^7.0.0",

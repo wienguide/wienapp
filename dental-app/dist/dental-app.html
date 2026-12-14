@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2a4a">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dental App</title>
+  <style>
+:root {
+  --primary: #1b2a4a;
+  --primary-dark: #0f1a33;
+  --accent: #ff7a59;
+  --accent-dark: #e8613f;
+  --soft: #eaf0fb;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #5b6573;
+  --border: #dde3ee;
+  --danger: #b91c1c;
+  --radius: 14px;
+
+  --z-gesund: #d1fae5;   --z-gesund-b: #10b981;
+  --z-karies: #fecaca;   --z-karies-b: #dc2626;
+  --z-fuellung: #dbeafe; --z-fuellung-b: #2563eb;
+  --z-krone: #ede9fe;    --z-krone-b: #7c3aed;
+  --z-wurzelbehandlung: #ffedd5; --z-wurzelbehandlung-b: #ea580c;
+  --z-implantat: #ccfbf1; --z-implantat-b: #0d9488;
+  --z-retiniert: #fef9c3; --z-retiniert-b: #ca8a04;
+  --z-fehlt: #f3f4f6;    --z-fehlt-b: #9ca3af;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+a { color: var(--primary); }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .5rem; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: -999px; top: 0;
+  background: #fff; padding: .5rem 1rem; z-index: 10;
+}
+.skip:focus { left: 1rem; top: 1rem; }
+
+/* Kopfleiste */
+.topbar {
+  display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+  background: var(--primary); color: #fff; padding: .75rem 1.25rem;
+}
+.brand { color: #fff; text-decoration: none; display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; }
+.topbar nav { display: flex; gap: .25rem; flex-wrap: wrap; flex: 1; }
+.topbar nav a {
+  color: #d6def0; text-decoration: none; padding: .4rem .75rem; border-radius: 8px;
+}
+.topbar nav a:hover { background: var(--primary-dark); color: #fff; }
+.topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; font-weight: 600; }
+.topbar .btn.ghost { color: #fff; border-color: #fff; background: transparent; }
+.topbar .btn.ghost:hover { background: var(--primary-dark); }
+
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+main:focus { outline: none; }
+.footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 1rem; }
+
+/* Karten und Buttons */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  background: var(--primary); color: #fff; border: 2px solid var(--primary);
+  padding: .6rem 1.1rem; border-radius: 10px; font: inherit; font-weight: 600;
+  text-decoration: none; cursor: pointer;
+}
+.btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.btn.ghost { background: transparent; color: var(--primary-dark); }
+.btn.ghost:hover { background: var(--soft); }
+.btn.small { padding: .35rem .75rem; font-size: .9rem; }
+.btn.id-austria { background: var(--accent); border-color: var(--accent); color: #1b1b1b; width: 100%; font-size: 1.05rem; padding: .85rem; }
+.btn.id-austria:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+
+.meta { color: var(--muted); font-size: .92rem; margin: .15rem 0; }
+.leer { color: var(--muted); padding: 1rem 0; }
+.fehler { color: var(--danger); background: #fef2f2; border: 1px solid #fecaca; padding: .6rem .8rem; border-radius: 10px; }
+.hinweis { color: var(--muted); font-size: .9rem; }
+
+/* Anmeldung */
+.login { max-width: 460px; margin: 2rem auto; }
+.login h1 { font-size: 1.9rem; color: var(--primary); }
+.lead { font-size: 1.05rem; }
+.vertrauen { padding-left: 1.2rem; color: var(--muted); font-size: .95rem; }
+
+/* Übersicht */
+.kopf { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.raster .card { margin: 0; }
+.raster .breit { grid-column: 1 / -1; }
+.schema-card { grid-column: span 2; }
+@media (max-width: 760px) { .schema-card { grid-column: auto; } }
+
+/* Zahnschema */
+.schema { overflow-x: auto; padding: .25rem 0 .5rem; }
+.kiefer { display: flex; flex-direction: column; gap: .6rem; min-width: 560px; }
+.reihe { display: flex; justify-content: center; gap: 4px; align-items: center; }
+.mitte { width: 18px; }
+.zahn {
+  width: 40px; height: 46px; border-radius: 10px 10px 14px 14px;
+  border: 2px solid var(--z-gesund-b); background: var(--z-gesund);
+  display: flex; align-items: center; justify-content: center;
+  text-decoration: none; color: var(--text); font-weight: 600; font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.zahn:hover { transform: translateY(-2px); box-shadow: 0 3px 6px rgba(0,0,0,.12); }
+.zahn.geplant { border-style: dashed; border-width: 3px; }
+.schema-hinweis { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; text-align: center; }
+
+.legende { list-style: none; padding: 0; margin: .75rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .88rem; }
+.legende li { display: flex; align-items: center; gap: .35rem; }
+.zahn-mini { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid; }
+
+.z-gesund { background: var(--z-gesund); border-color: var(--z-gesund-b); }
+.z-karies { background: var(--z-karies); border-color: var(--z-karies-b); }
+.z-fuellung { background: var(--z-fuellung); border-color: var(--z-fuellung-b); }
+.z-krone { background: var(--z-krone); border-color: var(--z-krone-b); }
+.z-wurzelbehandlung { background: var(--z-wurzelbehandlung); border-color: var(--z-wurzelbehandlung-b); }
+.z-implantat { background: var(--z-implantat); border-color: var(--z-implantat-b); }
+.z-retiniert { background: var(--z-retiniert); border-color: var(--z-retiniert-b); }
+.z-fehlt { background: var(--z-fehlt); border-color: var(--z-fehlt-b); }
+.zahn.z-fehlt { color: var(--muted); }
+
+/* Listen und Einträge */
+.aufgaben, .liste { list-style: none; padding: 0; margin: 0; }
+.aufgaben li { padding: .5rem 0; border-bottom: 1px solid var(--border); }
+.aufgaben li:last-child { border-bottom: none; }
+.kosten { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; margin: 0 0 .5rem; }
+.kosten dt { color: var(--muted); }
+.kosten dd { margin: 0; font-weight: 600; text-align: right; }
+
+.eintrag { border: 1px solid var(--border); border-left: 5px solid var(--accent); background: #fff; border-radius: 10px; margin-bottom: .6rem; }
+.eintrag.typ-roentgen { border-left-color: #6366f1; }
+.eintrag.typ-behandlung { border-left-color: #1b2a4a; }
+.eintrag.typ-befund { border-left-color: #dc2626; }
+.eintrag.typ-prophylaxe { border-left-color: #14b8a6; }
+.eintrag.typ-ueberweisung { border-left-color: #ca8a04; }
+.eintrag > a { display: flex; gap: 1rem; padding: .8rem 1rem; text-decoration: none; color: inherit; }
+.eintrag > a:hover { background: #f7f9fd; }
+.eintrag .datum { min-width: 6.5rem; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .92rem; padding-top: .15rem; }
+.eintrag .inhalt { flex: 1; }
+.eintrag h3 { margin: .25rem 0 .1rem; }
+.eintrag .zaehne { color: var(--muted); font-size: .9rem; margin: 0; }
+
+.badge {
+  display: inline-block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
+  background: var(--soft); color: var(--primary-dark); padding: .1rem .5rem; border-radius: 999px; margin-right: .3rem;
+}
+.badge.geplant { background: #fef3c7; color: #92400e; }
+
+/* Filter */
+.filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.filter label { display: flex; flex-direction: column; font-size: .88rem; color: var(--muted); gap: .2rem; }
+.filter select, .filter input {
+  font: inherit; color: var(--text); padding: .45rem .6rem; border: 1px solid var(--border);
+  border-radius: 8px; background: #fff; min-width: 9rem;
+}
+#trefferzahl { margin: .5rem 0; }
+
+/* Zahn-Detail */
+.kopf-zahn { display: flex; gap: 1.25rem; align-items: center; }
+.zahn-gross {
+  width: 84px; height: 96px; border-radius: 22px 22px 30px 30px; border: 3px solid;
+  display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 700; flex-shrink: 0;
+}
+
+/* Eintrag-Detail */
+.eintrag-detail header { margin-bottom: 1rem; }
+.fakten { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1.2rem; margin: 1rem 0; }
+.fakten dt { color: var(--muted); }
+.fakten dd { margin: 0; }
+.aktionen { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+/* Tabelle */
+.tabelle-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+
+.schalter { display: flex; align-items: center; gap: .6rem; font-weight: 600; cursor: pointer; }
+.schalter input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+
+/* Röntgenbilder */
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .9rem; margin: .5rem 0 1rem; }
+.galerie figure { margin: 0; }
+.bild-btn {
+  display: block; width: 100%; padding: 0; border: 1px solid #222; border-radius: 10px;
+  overflow: hidden; background: #000; cursor: zoom-in;
+}
+.bild-btn img { display: block; width: 100%; height: auto; }
+.bild-btn:hover { border-color: var(--accent); }
+.galerie figcaption { font-size: .88rem; color: var(--muted); margin-top: .3rem; }
+.bild-dialog {
+  border: none; border-radius: 12px; padding: 1rem; max-width: 95vw; max-height: 95vh;
+  background: #111; color: #fff;
+}
+.bild-dialog::backdrop { background: rgba(0,0,0,.75); }
+.bild-dialog img { display: block; max-width: 90vw; max-height: 82vh; margin-top: .5rem; }
+.bild-dialog .btn.ghost { color: #fff; border-color: #fff; }
+
+/* Druck */
+@media print {
+  .topbar, .footer, .nicht-drucken, .skip { display: none !important; }
+  body { background: #fff; }
+  .card { box-shadow: none; border-color: #999; }
+}
+
+/* Smartphones: Navigation als feste Leiste unten, Gerätebereiche berücksichtigen */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+@media (max-width: 700px) {
+  .topbar { padding-top: calc(.6rem + env(safe-area-inset-top)); }
+  .topbar nav {
+    position: fixed; left: 0; right: 0;
+    bottom: 0; flex: none; order: 9;
+    background: var(--primary-dark); justify-content: space-around;
+    padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); z-index: 5;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.12);
+  }
+  .topbar nav a { font-size: .8rem; padding: .4rem .35rem; text-align: center; flex: 1; }
+  .topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; }
+  main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .footer { padding-bottom: 5.5rem; }
+  .raster { grid-template-columns: minmax(0, 1fr); }
+  .raster > * { min-width: 0; }
+  .kiefer { min-width: 0; }
+  .zahn { width: 34px; height: 40px; font-size: .8rem; }
+  .reihe { gap: 3px; }
+  .mitte { width: 10px; }
+  .zahn-gross { width: 64px; height: 74px; font-size: 1.4rem; }
+  .filter label { flex: 1 1 40%; }
+  .filter select, .filter input { min-width: 0; width: 100%; }
+  .fakten { grid-template-columns: 1fr; gap: .1rem; }
+  .fakten dt { margin-top: .5rem; }
+}
+
+</style>
+</head>
+<body>
+  <a class="skip" href="#app">Zum Inhalt springen</a>
+  <header class="topbar">
+    <a href="#/uebersicht" class="brand" aria-label="Dental App Startseite">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c-2.2 0-4 1.8-4 4.2 0 2.6 1 4.6 1.3 6.6.5 3.1.9 7.2 2.2 7.2 1.3 0 1.6-3.6 2.5-3.6s1.2 3.6 2.5 3.6c1.3 0 1.7-4.1 2.2-7.2.3-2 1.3-4 1.3-6.6C17 4.8 15.2 3 13 3c-1.2 0-1.9.6-3 .6S8.2 3 7 3z" fill="currentColor"/></svg>
+      <span>Dental App</span>
+    </a>
+    <nav id="nav" aria-label="Hauptmenü" hidden>
+      <a href="#/uebersicht">Übersicht</a>
+      <a href="#/verlauf">Verlauf</a>
+      <a href="#/roentgen">Röntgen</a>
+      <a href="#/zugriff">Zugriff und Protokoll</a>
+    </nav>
+    <button id="logout-btn" class="btn ghost small" type="button" hidden>Abmelden</button>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="footer">Prototyp mit fiktiven Testdaten. Keine echten Gesundheitsdaten.</footer>
+
+  
+  
+  
+  
+<script>
+// Röntgen-Testbilder: werden zur Laufzeit als SVG erzeugt.
+// Das sind keine echten Aufnahmen, nur schematische Darstellungen für die Demo.
+
+const ROENTGEN_BILDER = (() => {
+  const url = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+  const rahmen = (w, h, inner, beschriftung) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+    <defs><radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient></defs>
+    <rect width="${w}" height="${h}" fill="url(#bg)"/>${inner}
+    <text x="10" y="${h - 9}" fill="#9ca3af" font-family="sans-serif" font-size="12">${beschriftung}</text>
+  </svg>`;
+
+  // Ein Zahn: Krone (rechteckig, abgerundet) plus optional Wurzeln
+  function zahn(x, y, o = {}) {
+    const { w = 22, h = 26, wurzel = true, oben = true, rot = 0, fuellung = false, karies = false, wurzelfuellung = false, farbe = '#d4d4d4' } = o;
+    const wl = 30; // Wurzellänge
+    let s = `<g transform="rotate(${rot} ${x} ${y})">`;
+    if (wurzel) {
+      const wy = oben ? y - h / 2 - wl + 6 : y + h / 2 - 6;
+      s += `<rect x="${x - w / 4}" y="${wy}" width="${w / 2}" height="${wl}" rx="${w / 5}" fill="#a3a3a3"/>`;
+      if (wurzelfuellung) {
+        const y1 = oben ? wy + 2 : wy + wl - 2;
+        s += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y}" stroke="#ffffff" stroke-width="2.5"/>`;
+      }
+    }
+    s += `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${w * 0.35}" fill="${farbe}"/>`;
+    if (fuellung) s += `<rect x="${x - w * 0.3}" y="${y - h * 0.18}" width="${w * 0.6}" height="${h * 0.3}" rx="3" fill="#ffffff"/>`;
+    if (karies) s += `<ellipse cx="${x + w * 0.42}" cy="${y + h * 0.05}" rx="${w * 0.14}" ry="${h * 0.15}" fill="#1f1f1f"/>`;
+    s += '</g>';
+    return s;
+  }
+
+  // Panorama (OPG): Oberkiefer und Unterkiefer, 14 Zähne je Kiefer
+  const OBEN = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26];
+  const UNTEN = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36];
+
+  function opg() {
+    let s = '<path d="M80 150 Q400 60 720 150" fill="none" stroke="#6b6b6b" stroke-width="8" opacity=".5"/>';
+    s += '<path d="M100 285 Q400 355 700 285" fill="none" stroke="#6b6b6b" stroke-width="8" opacity=".5"/>';
+    s += '<path d="M90 60 L90 330 M710 60 L710 330" stroke="#555" stroke-width="2" opacity=".4"/>';
+    OBEN.forEach((nr, i) => {
+      const d = i - 6.5;
+      s += zahn(400 + d * 42, 150 + 0.7 * d * d, {
+        oben: true,
+        karies: nr === 26,
+        wurzelfuellung: nr === 16,
+      });
+    });
+    UNTEN.forEach((nr, i) => {
+      const d = i - 6.5;
+      s += zahn(400 + d * 42, 265 - 0.7 * d * d, {
+        oben: false,
+        fuellung: nr === 36,
+        rot: nr === 48 ? 40 : 0,
+        farbe: nr === 48 ? '#e5e5e5' : '#d4d4d4',
+      });
+    });
+    // Retinierter Weisheitszahn 48 mit Markierung
+    s += '<circle cx="' + (400 - 6.5 * 42) + '" cy="' + (265 - 0.7 * 6.5 * 6.5 + 30) + '" r="34" fill="none" stroke="#fde047" stroke-width="1.5" stroke-dasharray="4 4"/>';
+    return url(rahmen(800, 400, s, 'Panorama-Röntgen · TESTBILD (schematisch)'));
+  }
+
+  // Bissflügel: Kronen von Ober- und Unterkiefer, je Bild ein Seitenbereich
+  function bissfluegel(variante) {
+    let s = '';
+    const xs = [50, 100, 150];
+    xs.forEach((x, i) => {
+      const obenKaries = variante === 'karies' && i === 1;
+      const unten = variante === 'fuellung' && i === 2;
+      s += zahn(x, 60, { w: 40, h: 40, wurzel: false, oben: true, karies: obenKaries, fuellung: variante === 'fuellung' && i === 0 });
+      s += zahn(x, 120, { w: 40, h: 40, wurzel: false, oben: false, fuellung: unten });
+    });
+    s += '<line x1="20" y1="90" x2="180" y2="90" stroke="#555" stroke-width="2"/>';
+    return url(rahmen(200, 160, s, 'Bissflügel · TESTBILD'));
+  }
+
+  // Periapikal (Kontrolle nach Wurzelkanalbehandlung): Krone, zwei Wurzeln, Wurzelfüllung
+  function periapikal() {
+    let s = '';
+    s += '<rect x="58" y="60" width="44" height="60" rx="16" fill="#ffffff"/>';
+    s += '<path d="M60 115 Q58 200 70 240 L82 240 Q84 180 80 115 Z" fill="#a3a3a3"/>';
+    s += '<path d="M100 115 Q102 200 92 240 L104 240 Q112 200 102 115 Z" fill="#a3a3a3"/>';
+    s += '<line x1="72" y1="120" x2="72" y2="232" stroke="#ffffff" stroke-width="3"/>';
+    s += '<line x1="96" y1="120" x2="96" y2="232" stroke="#ffffff" stroke-width="3"/>';
+    s += '<line x1="80" y1="120" x2="80" y2="210" stroke="#ffffff" stroke-width="2"/>';
+    return url(rahmen(160, 260, s, 'Periapikal 16 nach WKB · TESTBILD'));
+  }
+
+  return { opg, bissfluegel, periapikal };
+})();
+
+</script>
+<script>
+// Testdaten: fiktive Person, fiktive Praxen. Keine echten Gesundheitsdaten.
+// In der Produktivversion kommen diese Daten aus dem Backend (ELGA-/FHIR-Anbindung),
+// nicht aus dieser Datei.
+
+const PATIENT = {
+  name: 'Maria Musterfrau',
+  geburtsdatum: '1985-04-12',
+  svnr_maskiert: '•••• •• 120485',
+  versicherung: 'ÖGK (Testdaten)',
+};
+
+const PRAXEN = {
+  beispiel: { name: 'Dr. Anna Beispiel', praxis: 'Zahnordination Beispielgasse', fachrichtung: 'Zahnärztin' },
+  test: { name: 'Dr. Tom Test', praxis: 'Endodontie-Praxis Test', fachrichtung: 'Zahnarzt (Endodontie)' },
+  roentgen: { name: 'Dr. Rita Rö', praxis: 'Röntgeninstitut Testplatz', fachrichtung: 'Radiologie' },
+};
+
+// zustand: wird zum Zahnstatus des jeweiligen Zahns (der jüngste Eintrag gewinnt).
+// status: 'final' oder 'geplant'
+const EINTRAEGE = [
+  {
+    id: 'e1', datum: '2026-11-20', typ: 'befund', zaehne: [26], status: 'geplant',
+    titel: 'Kariöse Läsion, Behandlungsplan erstellt',
+    text: 'Approximale Karies distal an 26. Füllungstherapie empfohlen, Termin noch offen.',
+    behandler: PRAXEN.beispiel, zustand: 'karies',
+  },
+  {
+    id: 'e2', datum: '2026-11-20', typ: 'prophylaxe', zaehne: [], status: 'final',
+    titel: 'Zahnsteinentfernung und Mundhygiene-Beratung',
+    text: 'Professionelle Zahnreinigung, Parodontalstatus unauffällig (Sondierungstiefen ≤ 3 mm).',
+    behandler: PRAXEN.beispiel, kosten: 120, kassenanteil: 60,
+  },
+  {
+    id: 'e3', datum: '2026-09-15', typ: 'roentgen', zaehne: [], status: 'final',
+    titel: 'Panorama-Röntgen (OPG)',
+    text: 'Keine Auffälligkeiten an Kiefergelenken und Kieferhöhlen. Zahn 48 retiniert.',
+    behandler: PRAXEN.roentgen, kosten: 0, kassenanteil: 0,
+    bilder: [{ titel: 'Panorama (OPG)', alt: 'Testbild Panorama-Röntgen: Ober- und Unterkiefer, Zahn 48 retiniert', src: ROENTGEN_BILDER.opg() }],
+  },
+  {
+    id: 'e4', datum: '2026-09-15', typ: 'befund', zaehne: [48], status: 'final',
+    titel: 'Retinierter Weisheitszahn',
+    text: 'Zahn 48 liegt verlagert im Knochen, keine Beschwerden. Kontrolle empfohlen.',
+    behandler: PRAXEN.roentgen, zustand: 'retiniert',
+  },
+  {
+    id: 'e5', datum: '2026-05-02', typ: 'behandlung', zaehne: [36], status: 'final',
+    titel: 'Füllung Komposit (2-flächig)',
+    text: 'Kariöse Läsion okklusal und mesial entfernt, mit Komposit versorgt.',
+    behandler: PRAXEN.beispiel, material: 'Komposit', zustand: 'fuellung', kosten: 95, kassenanteil: 47.5,
+  },
+  {
+    id: 'e6', datum: '2025-11-10', typ: 'behandlung', zaehne: [16], status: 'final',
+    titel: 'Wurzelkanalbehandlung (3 Kanäle)',
+    text: 'Pulpitis irreversibel, Wurzelkanäle aufbereitet und obturiert. Aufbaufüllung gesetzt.',
+    behandler: PRAXEN.test, material: 'Guttapercha, Komposit', zustand: 'wurzelbehandlung', kosten: 480, kassenanteil: 180,
+    bilder: [{ titel: 'Kontroll-Periapikal 16', alt: 'Testbild periapikal Zahn 16 nach Wurzelkanalfüllung', src: ROENTGEN_BILDER.periapikal() }],
+  },
+  {
+    id: 'e7', datum: '2025-06-03', typ: 'prophylaxe', zaehne: [], status: 'final',
+    titel: 'Vorsorgeuntersuchung und Zahnreinigung',
+    text: 'Routinekontrolle, Gingiva gesund, keine Therapie notwendig.',
+    behandler: PRAXEN.beispiel, kosten: 110, kassenanteil: 60,
+  },
+  {
+    id: 'e8', datum: '2025-02-18', typ: 'behandlung', zaehne: [21], status: 'final',
+    titel: 'Füllung Komposit (1-flächig)',
+    text: 'Kleine Karies okklusal, Füllung gelegt.',
+    behandler: PRAXEN.beispiel, material: 'Komposit', zustand: 'fuellung', kosten: 80, kassenanteil: 40,
+  },
+  {
+    id: 'e9', datum: '2024-08-30', typ: 'behandlung', zaehne: [46], status: 'final',
+    titel: 'Keramikkrone',
+    text: 'Vollkeramische Krone nach Aufbau, Einsetzen mit adhäsivem Befestigungszement.',
+    behandler: PRAXEN.beispiel, material: 'Vollkeramik', zustand: 'krone', kosten: 890, kassenanteil: 260,
+  },
+  {
+    id: 'e10', datum: '2024-03-12', typ: 'ueberweisung', zaehne: [16], status: 'final',
+    titel: 'Überweisung an Endodontie-Fachpraxis',
+    text: 'Zahn 16 zur Wurzelkanalbehandlung an Fachpraxis überwiesen.',
+    behandler: PRAXEN.beispiel,
+  },
+  {
+    id: 'e11', datum: '2023-10-01', typ: 'behandlung', zaehne: [38], status: 'final',
+    titel: 'Extraktion Zahn 38',
+    text: 'Unauffällige Extraktion, Wundversorgung, Nachkontrolle nach 7 Tagen.',
+    behandler: PRAXEN.test, zustand: 'fehlt', kosten: 150, kassenanteil: 70,
+  },
+  {
+    id: 'e12', datum: '2023-10-01', typ: 'roentgen', zaehne: [], status: 'final',
+    titel: 'Bissflügelaufnahmen',
+    text: 'Vier Bissflügelaufnahmen, approximale Flächen ohne Läsion.',
+    behandler: PRAXEN.roentgen, kosten: 0, kassenanteil: 0,
+    bilder: [
+      { titel: 'Bissflügel rechts 1', alt: 'Testbild Bissflügel, unauffällig', src: ROENTGEN_BILDER.bissfluegel('normal') },
+      { titel: 'Bissflügel rechts 2', alt: 'Testbild Bissflügel mit Füllung', src: ROENTGEN_BILDER.bissfluegel('fuellung') },
+      { titel: 'Bissflügel links 1', alt: 'Testbild Bissflügel mit Karies approximal', src: ROENTGEN_BILDER.bissfluegel('karies') },
+      { titel: 'Bissflügel links 2', alt: 'Testbild Bissflügel, unauffällig', src: ROENTGEN_BILDER.bissfluegel('normal') },
+    ],
+  },
+];
+
+// Zugriffsprotokoll (wer hat wann auf den Verlauf zugegriffen)
+const ZUGRIFFE = [
+  { zeit: '2026-12-12 18:02', wer: 'Maria Musterfrau (Patientin, ID Austria)', zweck: 'Einsicht in eigenen Verlauf', art: 'Patient' },
+  { zeit: '2026-11-20 09:14', wer: PRAXEN.beispiel.name + ' (' + PRAXEN.beispiel.praxis + ')', zweck: 'Behandlung: Prophylaxe und Befund', art: 'Behandler' },
+  { zeit: '2026-09-15 08:40', wer: PRAXEN.roentgen.name + ' (' + PRAXEN.roentgen.praxis + ')', zweck: 'Befundung OPG', art: 'Behandler' },
+  { zeit: '2026-05-02 10:05', wer: PRAXEN.beispiel.name + ' (' + PRAXEN.beispiel.praxis + ')', zweck: 'Behandlung: Füllung', art: 'Behandler' },
+  { zeit: '2025-11-10 14:30', wer: PRAXEN.test.name + ' (' + PRAXEN.test.praxis + ')', zweck: 'Behandlung: Wurzelkanal', art: 'Behandler' },
+];
+
+</script>
+<script>
+// ID-Austria-Anmeldung (OpenID Connect, Authorization Code Flow mit PKCE).
+//
+// WICHTIG:
+// - Solange demoModus = true ist, wird die Anmeldung nur simuliert.
+// - Echte Zugangsdaten (Client-ID, Endpunkte) bekommt man nur über die offizielle
+//   ID-Austria-Anbindung. Die Endpunkte hier NICHT raten, sondern aus der Dokumentation übernehmen.
+// - Der Austausch des Codes gegen Tokens darf NICHT im Browser passieren (Client-Secret).
+//   Dafür ist der Endpunkt /api/auth/id-austria/callback vorgesehen (Backend, siehe README).
+
+const ID_AUSTRIA_CONFIG = {
+  demoModus: true,
+  clientId: '',                 // aus der ID-Austria-Registrierung
+  authorizeUrl: '',             // Autorisierungsendpunkt laut ID-Austria-Doku
+  scope: 'openid profile',
+  redirectUri: window.location.origin + window.location.pathname,
+  sessionMinuten: 15,           // automatische Abmeldung bei Inaktivität
+};
+
+const DEMO_IDENTITY = {
+  name: 'Maria Musterfrau',
+  geburtsdatum: '1985-04-12',
+  sub: 'demo-0001',             // in der Produktion: pseudonyme Kennung aus ID Austria
+  quelle: 'ID Austria (Demo)',
+};
+
+const Auth = (() => {
+  const SESSION_KEY = 'dental-app.session';
+  const PKCE_KEY = 'dental-app.pkce';
+
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const zufall = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+  const challenge = async (verifier) =>
+    b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+
+  function startSession(identity) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      identity,
+      ablauf: Date.now() + ID_AUSTRIA_CONFIG.sessionMinuten * 60000,
+    }));
+  }
+
+  function getSession() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+      if (!s) return null;
+      if (Date.now() > s.ablauf) { logout(); return null; }
+      return s;
+    } catch { return null; }
+  }
+
+  // Jede Navigation verlängert die Sitzung (Inaktivitäts-Timeout)
+  function touch() {
+    const s = getSession();
+    if (s) startSession(s.identity);
+  }
+
+  function logout() {
+    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(PKCE_KEY);
+  }
+
+  async function login() {
+    if (ID_AUSTRIA_CONFIG.demoModus) {
+      startSession(DEMO_IDENTITY);
+      return;
+    }
+    const verifier = zufall(48);
+    const state = zufall(16);
+    sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state }));
+    const url = new URL(ID_AUSTRIA_CONFIG.authorizeUrl);
+    url.search = new URLSearchParams({
+      response_type: 'code',
+      client_id: ID_AUSTRIA_CONFIG.clientId,
+      redirect_uri: ID_AUSTRIA_CONFIG.redirectUri,
+      scope: ID_AUSTRIA_CONFIG.scope,
+      state,
+      code_challenge: await challenge(verifier),
+      code_challenge_method: 'S256',
+    }).toString();
+    window.location.assign(url.toString());
+  }
+
+  // Wird beim Seitenstart aufgerufen, wenn ?code=…&state=… in der URL steht.
+  // Gibt true zurück, wenn ein Callback verarbeitet wurde.
+  async function handleCallback() {
+    const p = new URLSearchParams(window.location.search);
+    if (!p.get('code')) return false;
+    const gespeichert = JSON.parse(sessionStorage.getItem(PKCE_KEY) || 'null');
+    sessionStorage.removeItem(PKCE_KEY);
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    if (!gespeichert || gespeichert.state !== p.get('state')) {
+      throw new Error('Anmeldung abgebrochen (ungültiger state).');
+    }
+    const res = await fetch('/api/auth/id-austria/callback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: p.get('code'),
+        code_verifier: gespeichert.verifier,
+        redirect_uri: ID_AUSTRIA_CONFIG.redirectUri,
+      }),
+    });
+    if (!res.ok) throw new Error('Anmeldung bei ID Austria fehlgeschlagen.');
+    const { identity } = await res.json();
+    startSession(identity);
+    return true;
+  }
+
+  return { login, logout, getSession, touch, handleCallback };
+})();
+
+</script>
+<script>
+// Dental App – Oberfläche und Routing (kein Framework, keine Abhängigkeiten)
+
+const $app = document.getElementById('app');
+const $nav = document.getElementById('nav');
+const $logout = document.getElementById('logout-btn');
+
+const TYP = {
+  untersuchung: 'Untersuchung',
+  prophylaxe: 'Prophylaxe',
+  befund: 'Befund',
+  behandlung: 'Behandlung',
+  roentgen: 'Röntgen',
+  ueberweisung: 'Überweisung',
+};
+
+const ZUSTAND = {
+  gesund: 'Gesund',
+  karies: 'Karies',
+  fuellung: 'Füllung',
+  krone: 'Krone',
+  wurzelbehandlung: 'Wurzelbehandlung',
+  implantat: 'Implantat',
+  retiniert: 'Retiniert',
+  fehlt: 'Fehlt / entfernt',
+};
+
+const ZAHNTYP = { 1: 'Schneidezahn', 2: 'Schneidezahn', 3: 'Eckzahn', 4: 'Prämolar', 5: 'Prämolar', 6: 'Molar', 7: 'Molar', 8: 'Weisheitszahn' };
+const QUADRANT = { 1: 'Oberkiefer rechts', 2: 'Oberkiefer links', 3: 'Unterkiefer links', 4: 'Unterkiefer rechts' };
+
+let loginFehler = '';
+let filter = { typ: 'alle', jahr: 'alle', zahn: '', suche: '' };
+
+// ---------- Hilfsfunktionen ----------
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDatum = (iso) => { const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+const fmtEuro = (n) => n.toLocaleString('de-AT', { style: 'currency', currency: 'EUR' });
+const jahr = (iso) => iso.slice(0, 4);
+const sortiereNeuFirst = (arr) => [...arr].sort((a, b) => b.datum.localeCompare(a.datum));
+
+// Zahnschema: jeweils der jüngste Eintrag mit Zustand bestimmt den Status eines Zahns
+function zustandProZahn() {
+  const map = {};
+  [...EINTRAEGE].sort((a, b) => a.datum.localeCompare(b.datum)).forEach((e) => {
+    if (e.zustand) e.zaehne.forEach((z) => { map[z] = { zustand: e.zustand, geplant: e.status === 'geplant' }; });
+  });
+  return map;
+}
+
+// FDI-Zählweise: 18→11, 21→28 (oben), 48→41, 31→38 (unten)
+const bereich = (a, b) => { const r = []; const s = a <= b ? 1 : -1; for (let i = a; s > 0 ? i <= b : i >= b; i += s) r.push(i); return r; };
+
+function zahnschemaHtml(linkBasis = '#/zahn/') {
+  const zust = zustandProZahn();
+  const knopf = (n) => {
+    const z = zust[n] || { zustand: 'gesund' };
+    const cls = `zahn z-${z.zustand}${z.geplant ? ' geplant' : ''}`;
+    return `<a class="${cls}" href="${linkBasis}${n}" title="${n}: ${ZUSTAND[z.zustand]}${z.geplant ? ' (Behandlung geplant)' : ''}" aria-label="Zahn ${n}, ${ZUSTAND[z.zustand]}"><span>${n}</span></a>`;
+  };
+  const reihe = (nums) => nums.map(knopf).join('');
+  return `
+    <div class="schema" role="group" aria-label="Zahnschema">
+      <div class="kiefer">
+        <div class="reihe">${reihe(bereich(18, 11))}<span class="mitte"></span>${reihe(bereich(21, 28))}</div>
+        <div class="reihe">${reihe(bereich(48, 41))}<span class="mitte"></span>${reihe(bereich(31, 38))}</div>
+      </div>
+      <p class="schema-hinweis">Oben Oberkiefer, unten Unterkiefer. Zahn anklicken für den Verlauf.</p>
+    </div>`;
+}
+
+function legendeHtml() {
+  return `<ul class="legende">${Object.entries(ZUSTAND).map(([k, v]) =>
+    `<li><span class="zahn-mini z-${k}"></span>${esc(v)}</li>`).join('')}</ul>`;
+}
+
+function eintragKarte(e) {
+  return `
+    <li class="eintrag typ-${e.typ}">
+      <a href="#/eintrag/${e.id}">
+        <time class="datum" datetime="${e.datum}">${fmtDatum(e.datum)}</time>
+        <div class="inhalt">
+          <span class="badge">${esc(TYP[e.typ])}</span>
+          ${e.status === 'geplant' ? '<span class="badge geplant">geplant</span>' : ''}
+          <h3>${esc(e.titel)}</h3>
+          <p class="meta">${esc(e.behandler.name)} · ${esc(e.behandler.praxis)}</p>
+          ${e.zaehne.length ? `<p class="zaehne">Zahn ${e.zaehne.join(', ')}</p>` : ''}
+        </div>
+      </a>
+    </li>`;
+}
+
+function setChrome(eingeloggt) {
+  $nav.hidden = !eingeloggt;
+  $logout.hidden = !eingeloggt;
+}
+
+function setzeTitel(t) {
+  document.title = `${t} – Dental App`;
+  $app.focus({ preventScroll: true });
+}
+
+// ---------- Ansichten ----------
+
+function viewLogin() {
+  setChrome(false);
+  setzeTitel('Anmelden');
+  const demo = ID_AUSTRIA_CONFIG.demoModus;
+  $app.innerHTML = `
+    <section class="login card">
+      <h1>Dental App</h1>
+      <p class="lead">Ihr gesamter Zahnverlauf an einem Ort: Befunde, Behandlungen, Röntgenbilder und Kosten, dokumentiert von Ihren Zahnärztinnen und Zahnärzten.</p>
+      ${loginFehler ? `<p class="fehler" role="alert">${esc(loginFehler)}</p>` : ''}
+      <button class="btn id-austria" id="login-btn" type="button">Mit ID Austria anmelden</button>
+      ${demo ? '<p class="hinweis">Demo-Modus: Die Anmeldung wird simuliert. Es werden keine echten Daten geladen.</p>' : ''}
+      <ul class="vertrauen">
+        <li>Nur Sie entscheiden, wer Ihren Verlauf einsehen darf.</li>
+        <li>Jeder Zugriff wird im Protokoll gespeichert.</li>
+        <li>Automatische Abmeldung nach ${ID_AUSTRIA_CONFIG.sessionMinuten} Minuten Inaktivität.</li>
+      </ul>
+    </section>`;
+  document.getElementById('login-btn').addEventListener('click', async () => {
+    loginFehler = '';
+    try { await Auth.login(); route(); } catch (e) { loginFehler = e.message; viewLogin(); }
+  });
+}
+
+function viewUebersicht() {
+  const s = Auth.getSession();
+  setzeTitel('Übersicht');
+  const vorsorge = sortiereNeuFirst(EINTRAEGE.filter((e) => e.typ === 'prophylaxe'))[0];
+  const naechste = new Date(vorsorge.datum); naechste.setMonth(naechste.getMonth() + 6);
+  const naechsteIso = naechste.toISOString().slice(0, 10);
+  const geplant = sortiereNeuFirst(EINTRAEGE.filter((e) => e.status === 'geplant'));
+  const letzte = sortiereNeuFirst(EINTRAEGE).slice(0, 4);
+  const jahresJetzt = String(new Date().getFullYear());
+  const kosten = EINTRAEGE.filter((e) => jahr(e.datum) === jahresJetzt);
+  const gesamt = kosten.reduce((a, e) => a + (e.kosten || 0), 0);
+  const kasse = kosten.reduce((a, e) => a + (e.kassenanteil || 0), 0);
+
+  $app.innerHTML = `
+    <section class="kopf">
+      <div>
+        <h1>Hallo, ${esc(s.identity.name.split(' ')[0])}</h1>
+        <p class="meta">${esc(PATIENT.name)} · geb. ${fmtDatum(PATIENT.geburtsdatum)} · SV-Nr. ${esc(PATIENT.svnr_maskiert)}</p>
+      </div>
+      <a class="btn" href="#/verlauf">Gesamten Verlauf ansehen</a>
+    </section>
+
+    <div class="raster">
+      <article class="card schema-card">
+        <h2>Ihr Zahnstatus</h2>
+        ${zahnschemaHtml()}
+        ${legendeHtml()}
+      </article>
+
+      <article class="card">
+        <h2>Nächste Schritte</h2>
+        <ul class="aufgaben">
+          <li><strong>Nächste Vorsorge:</strong> ca. ${fmtDatum(naechsteIso)}<br><span class="meta">Richtwert: 6 Monate nach letzter Prophylaxe</span></li>
+          ${geplant.map((e) => `<li><strong>Geplant:</strong> ${esc(e.titel)}<br><span class="meta">Zahn ${e.zaehne.join(', ')} · ${esc(e.behandler.praxis)}</span></li>`).join('') || '<li>Keine offenen Behandlungen.</li>'}
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Kosten ${jahresJetzt}</h2>
+        <dl class="kosten">
+          <dt>Behandlungskosten</dt><dd>${fmtEuro(gesamt)}</dd>
+          <dt>Kassenanteil</dt><dd>${fmtEuro(kasse)}</dd>
+          <dt>Eigenanteil</dt><dd>${fmtEuro(gesamt - kasse)}</dd>
+        </dl>
+        <p class="meta">Testdaten. Die tatsächlichen Erstattungen hängen von Ihrem Versicherungsvertrag ab.</p>
+      </article>
+
+      <article class="card breit">
+        <h2>Letzte Einträge</h2>
+        <ul class="liste">${letzte.map(eintragKarte).join('')}</ul>
+      </article>
+    </div>`;
+}
+
+function viewVerlauf() {
+  setzeTitel('Verlauf');
+  const jahre = [...new Set(EINTRAEGE.map((e) => jahr(e.datum)))].sort().reverse();
+  $app.innerHTML = `
+    <h1>Zahnverlauf</h1>
+    <form class="filter card" id="filter-form" role="search">
+      <label>Art
+        <select name="typ">
+          <option value="alle">Alle</option>
+          ${Object.entries(TYP).map(([k, v]) => `<option value="${k}" ${filter.typ === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
+      </label>
+      <label>Jahr
+        <select name="jahr">
+          <option value="alle">Alle</option>
+          ${jahre.map((j) => `<option value="${j}" ${filter.jahr === j ? 'selected' : ''}>${j}</option>`).join('')}
+        </select>
+      </label>
+      <label>Zahn (FDI)
+        <input name="zahn" inputmode="numeric" maxlength="2" placeholder="z. B. 16" value="${esc(filter.zahn)}">
+      </label>
+      <label>Suche
+        <input name="suche" type="search" placeholder="Stichwort" value="${esc(filter.suche)}">
+      </label>
+      <button class="btn ghost" type="reset">Zurücksetzen</button>
+    </form>
+    <p id="trefferzahl" class="meta" aria-live="polite"></p>
+    <ol class="liste verlauf" id="liste"></ol>`;
+
+  const form = document.getElementById('filter-form');
+  const aktualisieren = () => {
+    const fd = new FormData(form);
+    filter = { typ: fd.get('typ'), jahr: fd.get('jahr'), zahn: fd.get('zahn').trim(), suche: fd.get('suche').trim().toLowerCase() };
+    renderListe();
+  };
+  form.addEventListener('input', aktualisieren);
+  form.addEventListener('reset', () => { setTimeout(() => { filter = { typ: 'alle', jahr: 'alle', zahn: '', suche: '' }; renderListe(); }); });
+  renderListe();
+}
+
+function renderListe() {
+  const treffer = sortiereNeuFirst(EINTRAEGE).filter((e) =>
+    (filter.typ === 'alle' || e.typ === filter.typ) &&
+    (filter.jahr === 'alle' || jahr(e.datum) === filter.jahr) &&
+    (!filter.zahn || e.zaehne.some((z) => String(z) === filter.zahn)) &&
+    (!filter.suche || [e.titel, e.text, e.behandler.name, e.behandler.praxis, e.material || ''].join(' ').toLowerCase().includes(filter.suche)));
+  document.getElementById('liste').innerHTML = treffer.map(eintragKarte).join('') || '<li class="leer">Keine Einträge für diese Auswahl.</li>';
+  document.getElementById('trefferzahl').textContent = `${treffer.length} von ${EINTRAEGE.length} Einträgen`;
+}
+
+function viewZahn(nr) {
+  const n = Number(nr);
+  const quadrant = Math.floor(n / 10);
+  const typ = n % 10;
+  if (!QUADRANT[quadrant] || typ < 1 || typ > 8) return notFound();
+  setzeTitel(`Zahn ${n}`);
+  const zust = zustandProZahn()[n] || { zustand: 'gesund' };
+  const verlauf = sortiereNeuFirst(EINTRAEGE.filter((e) => e.zaehne.includes(n)));
+  $app.innerHTML = `
+    <p><a href="#/uebersicht">← Übersicht</a></p>
+    <section class="card kopf-zahn">
+      <div class="zahn-gross z-${zust.zustand}" aria-hidden="true">${n}</div>
+      <div>
+        <h1>Zahn ${n}</h1>
+        <p class="meta">${esc(ZAHNTYP[typ])} · ${esc(QUADRANT[quadrant])}</p>
+        <p><strong>Aktueller Zustand:</strong> ${esc(ZUSTAND[zust.zustand])}${zust.geplant ? ' (Behandlung geplant)' : ''}</p>
+      </div>
+    </section>
+    <h2>Verlauf dieses Zahns</h2>
+    ${verlauf.length ? `<ol class="liste verlauf">${verlauf.map(eintragKarte).join('')}</ol>` : '<p class="leer">Für diesen Zahn gibt es keine Einträge.</p>'}`;
+}
+
+function viewEintrag(id) {
+  const e = EINTRAEGE.find((x) => x.id === id);
+  if (!e) return notFound();
+  setzeTitel(e.titel);
+  const eigen = (e.kosten || 0) - (e.kassenanteil || 0);
+  $app.innerHTML = `
+    <p class="nicht-drucken"><a href="#/verlauf">← Verlauf</a></p>
+    <article class="card eintrag-detail">
+      <header>
+        <span class="badge">${esc(TYP[e.typ])}</span>
+        ${e.status === 'geplant' ? '<span class="badge geplant">geplant</span>' : ''}
+        <h1>${esc(e.titel)}</h1>
+        <p class="meta">${fmtDatum(e.datum)}</p>
+      </header>
+      <dl class="fakten">
+        <dt>Behandelnde Person</dt><dd>${esc(e.behandler.name)}, ${esc(e.behandler.fachrichtung)}</dd>
+        <dt>Praxis</dt><dd>${esc(e.behandler.praxis)}</dd>
+        ${e.zaehne.length ? `<dt>Zähne (FDI)</dt><dd>${e.zaehne.join(', ')}</dd>` : ''}
+        ${e.material ? `<dt>Material</dt><dd>${esc(e.material)}</dd>` : ''}
+        ${e.kosten !== undefined ? `<dt>Kosten</dt><dd>${fmtEuro(e.kosten)}</dd>
+        <dt>Kassenanteil</dt><dd>${fmtEuro(e.kassenanteil || 0)}</dd>
+        <dt>Eigenanteil</dt><dd>${fmtEuro(eigen)}</dd>` : ''}
+      </dl>
+      <h2>Befund und Beschreibung</h2>
+      <p>${esc(e.text)}</p>
+      ${e.bilder ? `<h2>Röntgenbilder</h2>${galerieHtml(e.bilder)}` : ''}
+      <div class="aktionen nicht-drucken">
+        <button class="btn ghost" type="button" id="print-btn">Drucken</button>
+        <button class="btn ghost" type="button" id="json-btn">Als Datei exportieren</button>
+      </div>
+    </article>
+    <dialog id="bild-dialog" class="bild-dialog" aria-label="Röntgenbild vergrößert">
+      <button type="button" class="btn ghost small" id="bild-schliessen">Schließen</button>
+      <img id="bild-gross" alt="">
+    </dialog>`;
+  document.getElementById('print-btn').addEventListener('click', () => window.print());
+  document.getElementById('json-btn').addEventListener('click', () => {
+    exportiere({ schema: 'dental-app-eintrag-v1', eintrag: ohneBilderdaten(e) }, `dental-app-${e.id}.json`);
+  });
+  bindeGalerie();
+}
+
+// Galerie für Röntgenbilder (Klick öffnet das Bild groß im Dialog)
+function galerieHtml(bilder) {
+  return `<div class="galerie">${bilder.map((b, i) => `
+    <figure>
+      <button type="button" class="bild-btn" data-bild="${i}" aria-label="${esc(b.alt)} vergrößern">
+        <img src="${b.src}" alt="${esc(b.alt)}" loading="lazy">
+      </button>
+      <figcaption>${esc(b.titel)}</figcaption>
+    </figure>`).join('')}</div>`;
+}
+
+function bindeGalerie() {
+  const dialog = document.getElementById('bild-dialog');
+  if (!dialog) return;
+  const bilder = [...document.querySelectorAll('.bild-btn')].map((btn) => btn.querySelector('img'));
+  document.querySelectorAll('.bild-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const img = bilder[Number(btn.dataset.bild)];
+    const gross = document.getElementById('bild-gross');
+    gross.src = img.src;
+    gross.alt = img.alt;
+    dialog.showModal();
+  }));
+  document.getElementById('bild-schliessen').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (ev) => { if (ev.target === dialog) dialog.close(); });
+}
+
+// Bildinhalte (große Data-URLs) nicht in den JSON-Export übernehmen
+function ohneBilderdaten(e) {
+  const { bilder, ...rest } = e;
+  return bilder ? { ...rest, bilder: bilder.map(({ titel, alt }) => ({ titel, alt })) } : rest;
+}
+
+// Alle Röntgenbilder im Überblick
+function viewRoentgen() {
+  setzeTitel('Röntgen');
+  const eintraege = sortiereNeuFirst(EINTRAEGE.filter((e) => e.bilder));
+  const anzahl = eintraege.reduce((a, e) => a + e.bilder.length, 0);
+  $app.innerHTML = `
+    <h1>Röntgenbilder</h1>
+    <p class="meta">${anzahl} Bilder aus ${eintraege.length} Terminen. Testbilder, nur zur Demonstration.</p>
+    ${eintraege.map((e) => `
+      <section class="card">
+        <h2><a href="#/eintrag/${e.id}">${fmtDatum(e.datum)} · ${esc(e.titel)}</a></h2>
+        <p class="meta">${esc(e.behandler.name)} · ${esc(e.behandler.praxis)}</p>
+        ${galerieHtml(e.bilder)}
+      </section>`).join('')}
+    <div class="nicht-drucken">${eintraege.length ? '' : '<p class="leer">Keine Röntgenbilder vorhanden.</p>'}</div>`;
+  bindeGalerie();
+}
+
+function viewZugriff() {
+  setzeTitel('Zugriff und Protokoll');
+  const freigabe = JSON.parse(localStorage.getItem('dental-app.freigabe') || '{"zahnordinationen":true}');
+  $app.innerHTML = `
+    <h1>Zugriff und Protokoll</h1>
+
+    <section class="card">
+      <h2>Freigaben</h2>
+      <label class="schalter">
+        <input type="checkbox" id="freigabe-zahn" ${freigabe.zahnordinationen ? 'checked' : ''}>
+        <span>Zahnordinationen dürfen meinen Verlauf einsehen</span>
+      </label>
+      <p class="meta">In dieser Demo nur simuliert. In der Produktion wird die Freigabe im Backend gespeichert und bei jedem Zugriff geprüft. Notfallzugriffe sind gesetzlich geregelt und werden immer protokolliert.</p>
+    </section>
+
+    <section class="card">
+      <h2>Zugriffsprotokoll</h2>
+      <div class="tabelle-wrap">
+        <table>
+          <thead><tr><th scope="col">Zeitpunkt</th><th scope="col">Wer</th><th scope="col">Zweck</th></tr></thead>
+          <tbody>
+            ${ZUGRIFFE.map((z) => `<tr><td>${esc(z.zeit)}</td><td>${esc(z.wer)}</td><td>${esc(z.zweck)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Meine Daten</h2>
+      <p>Sie können Ihren gesamten Zahnverlauf jederzeit als Datei herunterladen (Datenübertragbarkeit, DSGVO Art. 20).</p>
+      <button class="btn" type="button" id="export-btn">Gesamten Verlauf exportieren</button>
+    </section>`;
+
+  document.getElementById('freigabe-zahn').addEventListener('change', (ev) => {
+    localStorage.setItem('dental-app.freigabe', JSON.stringify({ zahnordinationen: ev.target.checked }));
+  });
+  document.getElementById('export-btn').addEventListener('click', () => {
+    exportiere({
+      schema: 'dental-app-export-v1',
+      exportiert_am: new Date().toISOString(),
+      patient: { name: PATIENT.name, geburtsdatum: PATIENT.geburtsdatum },
+      eintraege: sortiereNeuFirst(EINTRAEGE).map(ohneBilderdaten),
+      zugriffsprotokoll: ZUGRIFFE,
+    }, 'dental-app-verlauf.json');
+  });
+}
+
+function notFound() {
+  setzeTitel('Nicht gefunden');
+  $app.innerHTML = `<section class="card"><h1>Seite nicht gefunden</h1><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
+}
+
+function exportiere(obj, dateiname) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: dateiname });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------- Routing ----------
+
+function route() {
+  const pfad = location.hash.replace(/^#/, '') || '/';
+  const s = Auth.getSession();
+  setChrome(!!s);
+  if (!s) return viewLogin();
+  Auth.touch();
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('aktiv', a.getAttribute('href') === '#' + pfad));
+
+  let m;
+  if (pfad === '/' || pfad === '/login' || pfad === '/uebersicht') return viewUebersicht();
+  if (pfad === '/verlauf') return viewVerlauf();
+  if (pfad === '/roentgen') return viewRoentgen();
+  if ((m = pfad.match(/^\/zahn\/(\d{2})$/))) return viewZahn(m[1]);
+  if ((m = pfad.match(/^\/eintrag\/([\w-]+)$/))) return viewEintrag(m[1]);
+  if (pfad === '/zugriff') return viewZugriff();
+  return notFound();
+}
+
+$logout.addEventListener('click', () => {
+  Auth.logout();
+  location.hash = '#/login';
+  route();
+});
+
+(async function init() {
+  try {
+    if (await Auth.handleCallback()) location.hash = '#/uebersicht';
+  } catch (e) {
+    loginFehler = e.message;
+  }
+  window.addEventListener('hashchange', route);
+  if (!location.hash) location.hash = Auth.getSession() ? '#/uebersicht' : '#/login';
+  route();
+
+  // Sitzungsablauf: Wenn die Sitzung abläuft, zurück zur Anmeldung
+  setInterval(() => {
+    if (!Auth.getSession() && !$app.querySelector('.login')) {
+      loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
+      location.hash = '#/login';
+      route();
+    }
+  }, 30000);
+})();
+
+</script>
+</body>
+</html>
