@@ -124,7 +124,7 @@ function viewLogin() {
   });
 }
 
-function viewUebersicht() {
+async function viewUebersicht() {
   const s = Auth.getSession();
   setzeTitel('Übersicht');
   const vorsorge = sortiereNeuFirst(EINTRAEGE.filter((e) => e.typ === 'prophylaxe'))[0];
@@ -147,7 +147,7 @@ function viewUebersicht() {
     </section>
 
     <div class="raster">
-      ${naechsterTerminKarte()}
+      ${naechsterTerminKarte(await Api.termine())}
       <article class="card schema-card">
         <h2>Ihr Zahnstatus</h2>
         ${zahnschemaHtml()}
@@ -414,30 +414,17 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const isoLokal = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const terminStart = (t) => new Date(`${t.datum}T${t.uhrzeit}:00`);
 
-function ladeTermine() {
-  let t = null;
-  try { t = JSON.parse(localStorage.getItem('dental-app.termine') || 'null'); } catch { t = null; }
-  if (!Array.isArray(t)) {
-    t = TERMINE_SEED.map((x) => ({ ...x }));
-    speichereTermine(t);
-  }
-  return t;
-}
-
-function speichereTermine(t) {
-  localStorage.setItem('dental-app.termine', JSON.stringify(t));
-}
-
-function kommendeTermine() {
+// Kommende Termine (bestätigt oder angefragt, noch nicht vorbei), aufsteigend sortiert
+function kommendeAus(liste) {
   const jetzt = new Date();
-  return ladeTermine()
+  return liste
     .filter((t) => t.status === 'bestaetigt' || t.status === 'angefragt')
     .filter((t) => terminStart(t) >= jetzt)
     .sort((a, b) => terminStart(a) - terminStart(b));
 }
 
-function naechsterTerminKarte() {
-  const next = kommendeTermine()[0];
+function naechsterTerminKarte(liste) {
+  const next = kommendeAus(liste)[0];
   return `
     <article class="card">
       <h2>Nächster Termin</h2>
@@ -466,10 +453,10 @@ function terminKarte(t, kommend) {
     </li>`;
 }
 
-function viewTermine() {
+async function viewTermine() {
   setzeTitel('Termine');
-  const alle = ladeTermine();
-  const kommend = kommendeTermine();
+  const alle = await Api.termine();
+  const kommend = kommendeAus(alle);
   const kommendIds = new Set(kommend.map((t) => t.id));
   const vergangen = alle
     .filter((t) => !kommendIds.has(t.id))
@@ -488,13 +475,14 @@ function viewTermine() {
   terminHinweis = '';
 
   document.getElementById('neu-btn').addEventListener('click', () => terminFormular());
-  document.querySelectorAll('[data-storno]').forEach((btn) => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-storno]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!confirm('Diesen Termin wirklich stornieren?')) return;
-    const t = ladeTermine();
-    const eintrag = t.find((x) => x.id === btn.dataset.storno);
-    if (eintrag) eintrag.status = 'storniert';
-    speichereTermine(t);
-    terminHinweis = 'Termin storniert.';
+    try {
+      await Api.terminStornieren(btn.dataset.storno);
+      terminHinweis = 'Termin storniert.';
+    } catch (e) {
+      terminHinweis = e.message;
+    }
     viewTermine();
   }));
 }
@@ -540,38 +528,28 @@ function terminFormular() {
   const form = document.getElementById('termin-form');
   const fehler = document.getElementById('termin-fehler');
   document.getElementById('termin-abbrechen').addEventListener('click', () => { bereich.innerHTML = ''; });
-  form.addEventListener('submit', (ev) => {
+  form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const fd = new FormData(form);
     const t = {
-      id: 't' + Date.now(),
       praxis: fd.get('praxis'),
       grund: fd.get('grund'),
       datum: fd.get('datum'),
       uhrzeit: fd.get('uhrzeit'),
       notiz: fd.get('notiz').trim(),
-      status: 'angefragt',
     };
-    const problem = pruefeTermin(t);
+    // Schnelle Prüfung im Formular, der Server prüft verbindlich
+    const problem = Api.terminPruefung(t, await Api.termine());
     if (problem) { fehler.textContent = problem; fehler.hidden = false; return; }
-    const alle = ladeTermine();
-    alle.push(t);
-    speichereTermine(alle);
-    terminHinweis = 'Ihre Terminanfrage wurde gesendet.';
-    viewTermine();
+    try {
+      await Api.terminAnfragen(t);
+      terminHinweis = 'Ihre Terminanfrage wurde gesendet.';
+      viewTermine();
+    } catch (e) {
+      fehler.textContent = e.message;
+      fehler.hidden = false;
+    }
   });
-}
-
-// Gibt eine Fehlermeldung zurück oder null, wenn der Termin gültig ist
-function pruefeTermin(t) {
-  if (!t.datum) return 'Bitte ein Datum wählen.';
-  const tag = new Date(`${t.datum}T12:00:00`).getDay();
-  if (tag === 0 || tag === 6) return 'Am Wochenende sind keine Termine möglich.';
-  if (terminStart(t) < new Date()) return 'Der gewählte Zeitpunkt liegt in der Vergangenheit.';
-  const belegt = ladeTermine().some((x) => x.status !== 'storniert' && x.status !== 'erledigt' &&
-    x.praxis === t.praxis && x.datum === t.datum && x.uhrzeit === t.uhrzeit);
-  if (belegt) return 'Dieser Termin ist in dieser Praxis bereits belegt. Bitte eine andere Uhrzeit wählen.';
-  return null;
 }
 
 // ---------- Profil ----------
@@ -581,16 +559,10 @@ const PROFIL_STANDARD = {
   bevorzugtePraxis: 'beispiel', terminerinnerung: true,
 };
 
-function ladeProfil() {
-  try {
-    return { ...PROFIL_STANDARD, ...JSON.parse(localStorage.getItem('dental-app.profil') || '{}') };
-  } catch { return { ...PROFIL_STANDARD }; }
-}
-
-function viewProfil() {
+async function viewProfil() {
   setzeTitel('Profil');
   const s = Auth.getSession();
-  const p = ladeProfil();
+  const p = await Api.profil();
   $app.innerHTML = `
     <h1>Profil</h1>
 
@@ -650,7 +622,8 @@ function viewProfil() {
 
   const form = document.getElementById('profil-form');
   const fehler = document.getElementById('profil-fehler');
-  form.addEventListener('submit', (ev) => {
+  const status = document.getElementById('profil-status');
+  form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const fd = new FormData(form);
     const neu = {
@@ -668,25 +641,30 @@ function viewProfil() {
       return;
     }
     fehler.hidden = true;
-    localStorage.setItem('dental-app.profil', JSON.stringify(neu));
-    document.getElementById('profil-status').textContent = 'Gespeichert.';
+    try {
+      await Api.profilSpeichern(neu);
+      status.textContent = 'Gespeichert.';
+    } catch (e) {
+      fehler.textContent = e.message;
+      fehler.hidden = false;
+      status.textContent = '';
+    }
   });
   document.getElementById('profil-abmelden').addEventListener('click', () => {
     Auth.logout();
     location.hash = '#/login';
     route();
   });
-  document.getElementById('profil-reset').addEventListener('click', () => {
-    if (!confirm('Ihre Kontaktangaben und die Termin-Anfragen im Browser werden gelöscht. Fortfahren?')) return;
-    localStorage.removeItem('dental-app.profil');
-    localStorage.removeItem('dental-app.termine');
+  document.getElementById('profil-reset').addEventListener('click', async () => {
+    if (!confirm('Ihre Kontaktangaben und die Termin-Anfragen werden gelöscht. Fortfahren?')) return;
+    await Api.profilZuruecksetzen();
     viewProfil();
   });
 }
 
 // ---------- Routing ----------
 
-function route() {
+async function routeIntern() {
   const pfad = location.hash.replace(/^#/, '') || '/';
   const s = Auth.getSession();
   setChrome(!!s);
@@ -704,6 +682,20 @@ function route() {
   if ((m = pfad.match(/^\/eintrag\/([\w-]+)$/))) return viewEintrag(m[1]);
   if (pfad === '/zugriff') return viewZugriff();
   return notFound();
+}
+
+async function route() {
+  try {
+    await routeIntern();
+  } catch (e) {
+    if (e instanceof Api.SitzungAbgelaufen) {
+      Auth.logout();
+      loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
+      location.hash = '#/login';
+      return routeIntern();
+    }
+    $app.innerHTML = `<section class="card"><h1>Fehler</h1><p class="fehler" role="alert">${esc(e.message)}</p><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
+  }
 }
 
 $logout.addEventListener('click', () => {

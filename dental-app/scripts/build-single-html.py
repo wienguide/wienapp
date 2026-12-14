@@ -12,7 +12,7 @@ OUT = ROOT / "dist" / "dental-app.html"
 
 html = (WWW / "index.html").read_text(encoding="utf-8")
 css = (WWW / "styles.css").read_text(encoding="utf-8")
-scripts = ["roentgen.js", "data.js", "auth.js", "app.js"]
+scripts = ["roentgen.js", "data.js", "api.js", "auth.js", "app.js"]
 
 # Stylesheet einbetten
 html = html.replace('<link rel="stylesheet" href="styles.css">', f"<style>\n{css}\n</style>")

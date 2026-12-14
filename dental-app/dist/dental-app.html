@@ -301,6 +301,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   
   
   
+  
 <script>
 // Röntgen-Testbilder: werden zur Laufzeit als SVG erzeugt.
 // Das sind keine echten Aufnahmen, nur schematische Darstellungen für die Demo.
@@ -533,6 +534,149 @@ const TERMINE_SEED = [
 
 </script>
 <script>
+// API-Client. Spricht das Backend (backend/server.js) an.
+// Ist kein Server erreichbar (z. B. dist/dental-app.html direkt im Browser), werden
+// Termine und Profil lokal im Browser gespeichert.
+//
+// Für native Apps (Capacitor) die Adresse des Backends setzen, z. B. in index.html:
+//   window.DENTAL_API_BASE = 'https://api.example.org';  (vor api.js setzen)
+
+const DENTAL_API_BASE = window.DENTAL_API_BASE || '';
+const TOKEN_KEY = 'dental-app.token';
+
+class SitzungAbgelaufen extends Error {}
+class Offline extends Error {}
+
+const Api = (() => {
+  const lokal = {
+    lese(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    schreibe(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+  };
+
+  async function anfrage(methode, pfad, body) {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    if (token) headers.Authorization = 'Bearer ' + token;
+    let res;
+    try {
+      res = await fetch(DENTAL_API_BASE + pfad, {
+        method: methode, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    } catch { throw new Offline(); }
+    if (res.status === 401) throw new SitzungAbgelaufen('Sitzung abgelaufen.');
+    const daten = res.status === 204 ? {} : await res.json().catch(() => null);
+    if (daten === null && res.status === 404) throw new Offline(); // kein Backend unter dieser Adresse
+    if (daten === null) throw new Error('Der Server hat eine ungültige Antwort gesendet.');
+    if (!res.ok) throw new Error(daten.fehler || 'Die Anfrage ist fehlgeschlagen.');
+    return daten;
+  }
+
+  // Führt die Serveranfrage aus, fällt bei fehlendem Server auf lokale Daten zurück
+  async function mitFallback(remote, local) {
+    try { return await remote(); } catch (e) {
+      if (e instanceof Offline) return local();
+      throw e;
+    }
+  }
+
+  // ---- Anmeldung ----
+  async function demoLogin() {
+    return mitFallback(async () => {
+      const d = await anfrage('POST', '/api/auth/demo-login', {});
+      sessionStorage.setItem(TOKEN_KEY, d.token);
+      return d.identity;
+    }, () => {
+      sessionStorage.removeItem(TOKEN_KEY);
+      return DEMO_IDENTITY;
+    });
+  }
+
+  function setzeToken(token) { sessionStorage.setItem(TOKEN_KEY, token); }
+
+  function abmelden() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    if (token) anfrage('POST', '/api/auth/logout', {}).catch(() => {});
+  }
+
+  // ---- Termine ----
+  const TERMIN_SEED_KOPIE = () => TERMINE_SEED.map((t) => ({ ...t }));
+
+  function lokaleTermine() {
+    let t = lokal.lese('dental-app.termine', null);
+    if (!Array.isArray(t)) { t = TERMIN_SEED_KOPIE(); lokal.schreibe('dental-app.termine', t); }
+    return t;
+  }
+
+  // Liefert null wenn gültig, sonst die Fehlermeldung
+  function terminPruefung(t, alle) {
+    if (!t.datum) return 'Bitte ein Datum wählen.';
+    const tag = new Date(`${t.datum}T12:00:00`).getDay();
+    if (tag === 0 || tag === 6) return 'Am Wochenende sind keine Termine möglich.';
+    if (new Date(`${t.datum}T${t.uhrzeit}:00`) < new Date()) return 'Der gewählte Zeitpunkt liegt in der Vergangenheit.';
+    const belegt = alle.some((x) => x.status !== 'storniert' && x.status !== 'erledigt' &&
+      x.praxis === t.praxis && x.datum === t.datum && x.uhrzeit === t.uhrzeit);
+    return belegt ? 'Dieser Termin ist in dieser Praxis bereits belegt.' : null;
+  }
+
+  async function termine() {
+    return mitFallback(async () => (await anfrage('GET', '/api/termine')).termine, () => lokaleTermine());
+  }
+
+  async function terminAnfragen(t) {
+    return mitFallback(async () => (await anfrage('POST', '/api/termine', t)).termin, () => {
+      const liste = lokaleTermine();
+      const problem = terminPruefung(t, liste);
+      if (problem) throw new Error(problem);
+      const neu = { ...t, id: 't' + Date.now(), status: 'angefragt' };
+      liste.push(neu);
+      lokal.schreibe('dental-app.termine', liste);
+      return neu;
+    });
+  }
+
+  async function terminStornieren(id) {
+    return mitFallback(async () => (await anfrage('POST', `/api/termine/${id}/storno`, {})).termin, () => {
+      const liste = lokaleTermine();
+      const t = liste.find((x) => x.id === id);
+      if (!t) throw new Error('Termin nicht gefunden.');
+      t.status = 'storniert';
+      lokal.schreibe('dental-app.termine', liste);
+      return t;
+    });
+  }
+
+  // ---- Profil ----
+  async function profil() {
+    return mitFallback(async () => (await anfrage('GET', '/api/profil')).profil,
+      () => ({ ...PROFIL_STANDARD, ...lokal.lese('dental-app.profil', {}) }));
+  }
+
+  async function profilSpeichern(p) {
+    return mitFallback(async () => (await anfrage('PUT', '/api/profil', p)).profil, () => {
+      lokal.schreibe('dental-app.profil', p);
+      return p;
+    });
+  }
+
+  async function profilZuruecksetzen() {
+    sessionStorage.removeItem('dental-app.profil-cache');
+    localStorage.removeItem('dental-app.profil');
+    localStorage.removeItem('dental-app.termine');
+    return mitFallback(async () => { await anfrage('PUT', '/api/profil', { ...PROFIL_STANDARD }); }, () => {});
+  }
+
+  return {
+    demoLogin, setzeToken, abmelden,
+    termine, terminAnfragen, terminStornieren, terminPruefung,
+    profil, profilSpeichern, profilZuruecksetzen,
+    SitzungAbgelaufen,
+  };
+})();
+
+</script>
+<script>
 // ID-Austria-Anmeldung (OpenID Connect, Authorization Code Flow mit PKCE).
 //
 // WICHTIG:
@@ -593,11 +737,12 @@ const Auth = (() => {
   function logout() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(PKCE_KEY);
+    Api.abmelden();
   }
 
   async function login() {
     if (ID_AUSTRIA_CONFIG.demoModus) {
-      startSession(DEMO_IDENTITY);
+      startSession(await Api.demoLogin());
       return;
     }
     const verifier = zufall(48);
@@ -637,7 +782,8 @@ const Auth = (() => {
       }),
     });
     if (!res.ok) throw new Error('Anmeldung bei ID Austria fehlgeschlagen.');
-    const { identity } = await res.json();
+    const { identity, token } = await res.json();
+    Api.setzeToken(token);
     startSession(identity);
     return true;
   }
@@ -773,7 +919,7 @@ function viewLogin() {
   });
 }
 
-function viewUebersicht() {
+async function viewUebersicht() {
   const s = Auth.getSession();
   setzeTitel('Übersicht');
   const vorsorge = sortiereNeuFirst(EINTRAEGE.filter((e) => e.typ === 'prophylaxe'))[0];
@@ -796,7 +942,7 @@ function viewUebersicht() {
     </section>
 
     <div class="raster">
-      ${naechsterTerminKarte()}
+      ${naechsterTerminKarte(await Api.termine())}
       <article class="card schema-card">
         <h2>Ihr Zahnstatus</h2>
         ${zahnschemaHtml()}
@@ -1063,30 +1209,17 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const isoLokal = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const terminStart = (t) => new Date(`${t.datum}T${t.uhrzeit}:00`);
 
-function ladeTermine() {
-  let t = null;
-  try { t = JSON.parse(localStorage.getItem('dental-app.termine') || 'null'); } catch { t = null; }
-  if (!Array.isArray(t)) {
-    t = TERMINE_SEED.map((x) => ({ ...x }));
-    speichereTermine(t);
-  }
-  return t;
-}
-
-function speichereTermine(t) {
-  localStorage.setItem('dental-app.termine', JSON.stringify(t));
-}
-
-function kommendeTermine() {
+// Kommende Termine (bestätigt oder angefragt, noch nicht vorbei), aufsteigend sortiert
+function kommendeAus(liste) {
   const jetzt = new Date();
-  return ladeTermine()
+  return liste
     .filter((t) => t.status === 'bestaetigt' || t.status === 'angefragt')
     .filter((t) => terminStart(t) >= jetzt)
     .sort((a, b) => terminStart(a) - terminStart(b));
 }
 
-function naechsterTerminKarte() {
-  const next = kommendeTermine()[0];
+function naechsterTerminKarte(liste) {
+  const next = kommendeAus(liste)[0];
   return `
     <article class="card">
       <h2>Nächster Termin</h2>
@@ -1115,10 +1248,10 @@ function terminKarte(t, kommend) {
     </li>`;
 }
 
-function viewTermine() {
+async function viewTermine() {
   setzeTitel('Termine');
-  const alle = ladeTermine();
-  const kommend = kommendeTermine();
+  const alle = await Api.termine();
+  const kommend = kommendeAus(alle);
   const kommendIds = new Set(kommend.map((t) => t.id));
   const vergangen = alle
     .filter((t) => !kommendIds.has(t.id))
@@ -1137,13 +1270,14 @@ function viewTermine() {
   terminHinweis = '';
 
   document.getElementById('neu-btn').addEventListener('click', () => terminFormular());
-  document.querySelectorAll('[data-storno]').forEach((btn) => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-storno]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!confirm('Diesen Termin wirklich stornieren?')) return;
-    const t = ladeTermine();
-    const eintrag = t.find((x) => x.id === btn.dataset.storno);
-    if (eintrag) eintrag.status = 'storniert';
-    speichereTermine(t);
-    terminHinweis = 'Termin storniert.';
+    try {
+      await Api.terminStornieren(btn.dataset.storno);
+      terminHinweis = 'Termin storniert.';
+    } catch (e) {
+      terminHinweis = e.message;
+    }
     viewTermine();
   }));
 }
@@ -1189,38 +1323,28 @@ function terminFormular() {
   const form = document.getElementById('termin-form');
   const fehler = document.getElementById('termin-fehler');
   document.getElementById('termin-abbrechen').addEventListener('click', () => { bereich.innerHTML = ''; });
-  form.addEventListener('submit', (ev) => {
+  form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const fd = new FormData(form);
     const t = {
-      id: 't' + Date.now(),
       praxis: fd.get('praxis'),
       grund: fd.get('grund'),
       datum: fd.get('datum'),
       uhrzeit: fd.get('uhrzeit'),
       notiz: fd.get('notiz').trim(),
-      status: 'angefragt',
     };
-    const problem = pruefeTermin(t);
+    // Schnelle Prüfung im Formular, der Server prüft verbindlich
+    const problem = Api.terminPruefung(t, await Api.termine());
     if (problem) { fehler.textContent = problem; fehler.hidden = false; return; }
-    const alle = ladeTermine();
-    alle.push(t);
-    speichereTermine(alle);
-    terminHinweis = 'Ihre Terminanfrage wurde gesendet.';
-    viewTermine();
+    try {
+      await Api.terminAnfragen(t);
+      terminHinweis = 'Ihre Terminanfrage wurde gesendet.';
+      viewTermine();
+    } catch (e) {
+      fehler.textContent = e.message;
+      fehler.hidden = false;
+    }
   });
-}
-
-// Gibt eine Fehlermeldung zurück oder null, wenn der Termin gültig ist
-function pruefeTermin(t) {
-  if (!t.datum) return 'Bitte ein Datum wählen.';
-  const tag = new Date(`${t.datum}T12:00:00`).getDay();
-  if (tag === 0 || tag === 6) return 'Am Wochenende sind keine Termine möglich.';
-  if (terminStart(t) < new Date()) return 'Der gewählte Zeitpunkt liegt in der Vergangenheit.';
-  const belegt = ladeTermine().some((x) => x.status !== 'storniert' && x.status !== 'erledigt' &&
-    x.praxis === t.praxis && x.datum === t.datum && x.uhrzeit === t.uhrzeit);
-  if (belegt) return 'Dieser Termin ist in dieser Praxis bereits belegt. Bitte eine andere Uhrzeit wählen.';
-  return null;
 }
 
 // ---------- Profil ----------
@@ -1230,16 +1354,10 @@ const PROFIL_STANDARD = {
   bevorzugtePraxis: 'beispiel', terminerinnerung: true,
 };
 
-function ladeProfil() {
-  try {
-    return { ...PROFIL_STANDARD, ...JSON.parse(localStorage.getItem('dental-app.profil') || '{}') };
-  } catch { return { ...PROFIL_STANDARD }; }
-}
-
-function viewProfil() {
+async function viewProfil() {
   setzeTitel('Profil');
   const s = Auth.getSession();
-  const p = ladeProfil();
+  const p = await Api.profil();
   $app.innerHTML = `
     <h1>Profil</h1>
 
@@ -1299,7 +1417,8 @@ function viewProfil() {
 
   const form = document.getElementById('profil-form');
   const fehler = document.getElementById('profil-fehler');
-  form.addEventListener('submit', (ev) => {
+  const status = document.getElementById('profil-status');
+  form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const fd = new FormData(form);
     const neu = {
@@ -1317,25 +1436,30 @@ function viewProfil() {
       return;
     }
     fehler.hidden = true;
-    localStorage.setItem('dental-app.profil', JSON.stringify(neu));
-    document.getElementById('profil-status').textContent = 'Gespeichert.';
+    try {
+      await Api.profilSpeichern(neu);
+      status.textContent = 'Gespeichert.';
+    } catch (e) {
+      fehler.textContent = e.message;
+      fehler.hidden = false;
+      status.textContent = '';
+    }
   });
   document.getElementById('profil-abmelden').addEventListener('click', () => {
     Auth.logout();
     location.hash = '#/login';
     route();
   });
-  document.getElementById('profil-reset').addEventListener('click', () => {
-    if (!confirm('Ihre Kontaktangaben und die Termin-Anfragen im Browser werden gelöscht. Fortfahren?')) return;
-    localStorage.removeItem('dental-app.profil');
-    localStorage.removeItem('dental-app.termine');
+  document.getElementById('profil-reset').addEventListener('click', async () => {
+    if (!confirm('Ihre Kontaktangaben und die Termin-Anfragen werden gelöscht. Fortfahren?')) return;
+    await Api.profilZuruecksetzen();
     viewProfil();
   });
 }
 
 // ---------- Routing ----------
 
-function route() {
+async function routeIntern() {
   const pfad = location.hash.replace(/^#/, '') || '/';
   const s = Auth.getSession();
   setChrome(!!s);
@@ -1353,6 +1477,20 @@ function route() {
   if ((m = pfad.match(/^\/eintrag\/([\w-]+)$/))) return viewEintrag(m[1]);
   if (pfad === '/zugriff') return viewZugriff();
   return notFound();
+}
+
+async function route() {
+  try {
+    await routeIntern();
+  } catch (e) {
+    if (e instanceof Api.SitzungAbgelaufen) {
+      Auth.logout();
+      loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
+      location.hash = '#/login';
+      return routeIntern();
+    }
+    $app.innerHTML = `<section class="card"><h1>Fehler</h1><p class="fehler" role="alert">${esc(e.message)}</p><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
+  }
 }
 
 $logout.addEventListener('click', () => {

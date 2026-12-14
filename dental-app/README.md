@@ -114,3 +114,33 @@ Eintrag {
 ```
 
 In der Produktion sollte das Format an FHIR-Ressourcen (z. B. `Procedure`, `Observation`, `DiagnosticReport`) bzw. die ELGA-Dokumenttypen angelehnt werden.
+
+## Backend
+
+Das Backend (`backend/server.js`) braucht keine externen Pakete. Es liefert die Web-App aus `www/` aus und stellt die API bereit.
+
+```bash
+cd dental-app
+npm start                      # http://127.0.0.1:8080
+PORT=8000 npm start            # anderer Port
+DEMO_LOGIN=false npm start     # Demo-Anmeldung abschalten
+```
+
+Die Demo-Anmeldung auf dem Startbildschirm läuft dann über `POST /api/auth/demo-login`. Die Daten landen in `backend/data/db.json` (wird nicht ins Repo übernommen).
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| POST | `/api/auth/demo-login` | Demo-Anmeldung, liefert Token |
+| POST | `/api/auth/id-austria/callback` | ID-Austria-Token-Austausch (noch nicht konfiguriert, Antwort 501) |
+| POST | `/api/auth/logout` | Sitzung beenden |
+| GET | `/api/session` | aktuelle Identität |
+| GET / POST | `/api/termine` | Termine abrufen, Anfrage senden (Wochentage, keine Vergangenheit, keine Doppelbelegung) |
+| POST | `/api/termine/:id/storno` | Termin stornieren |
+| GET / PUT | `/api/profil` | Kontakt- und Präferenzdaten |
+| GET | `/api/zugriffe` | Zugriffsprotokoll des Benutzers |
+
+**Sicherheit im Prototyp:** Sitzungen liegen im Speicher und laufen nach 15 Minuten Inaktivität ab. Schreibende Anfragen brauchen `Content-Type: application/json`. Eingaben werden serverseitig geprüft. Ausgelieferte Dateien haben eine Content-Security-Policy. Für den Echtbetrieb fehlen echte Datenbank, TLS, Rate-Limits und die ID-Austria-Anbindung.
+
+**Native Apps:** Für iOS und Android die Backend-Adresse vor `api.js` setzen, z. B. `window.DENTAL_API_BASE = 'https://api.example.org';`. Erlaubte Herkünfte gibt `CORS_ORIGINS` an (kommagetrennt).
+
+**Offline:** Ist kein Server erreichbar, etwa bei `dist/dental-app.html` direkt im Browser, speichert die App Termine und Profil lokal.

@@ -58,11 +58,12 @@ const Auth = (() => {
   function logout() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(PKCE_KEY);
+    Api.abmelden();
   }
 
   async function login() {
     if (ID_AUSTRIA_CONFIG.demoModus) {
-      startSession(DEMO_IDENTITY);
+      startSession(await Api.demoLogin());
       return;
     }
     const verifier = zufall(48);
@@ -102,7 +103,8 @@ const Auth = (() => {
       }),
     });
     if (!res.ok) throw new Error('Anmeldung bei ID Austria fehlgeschlagen.');
-    const { identity } = await res.json();
+    const { identity, token } = await res.json();
+    Api.setzeToken(token);
     startSession(identity);
     return true;
   }
