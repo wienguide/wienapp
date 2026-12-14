@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="theme-color" content="#f7f9fc" />
+    <title>Zahn-Gesundheit</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%23246bfd%22/><text x=%2216%22 y=%2222%22 text-anchor=%22middle%22 font-size=%2222%22 fill=%22white%22 font-family=%22sans-serif%22>+</text></svg>" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="Dental App">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M14 3.2c-3.6 0-6.1 1.4-8.2 1.4-2.4 0-3.8 2-3.3 5.1.5 3.1 2.2 11.7 4.5 13.1 1.7 1 3-1.4 3.8-4.4.5-1.9.8-3.5 1.7-3.5h3c.9 0 1.2 1.6 1.7 3.5.8 3 2.1 5.4 3.8 4.4 2.3-1.4 4-10 4.5-13.1.5-3.1-.9-5.1-3.3-5.1-2.1 0-4.6-1.4-8.2-1.4Z"/></svg></span>
+          <span>Dental App</span>
+        </div>
+        <nav class="desktop-nav" aria-label="Hauptnavigation">
+          <button class="desktop-nav-item active" data-view="home">Übersicht</button>
+          <button class="desktop-nav-item" data-view="appointments">Verlauf</button>
+          <button class="desktop-nav-item" data-view="documents">Röntgen</button>
+          <button class="desktop-nav-item" data-view="protocol">Zugriff und Protokoll</button>
+        </nav>
+        <button class="login-button" data-view="profile">Abmelden</button>
+      </header>
+
+      <section id="view-content" class="view-content" aria-live="polite"></section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Hauptnavigation">
+      <button class="nav-item active" data-view="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2v8.3a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 19.5Z"/></svg>
+        <span>Start</span>
+      </button>
+      <button class="nav-item" data-view="appointments">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+        <span>Termine</span>
+      </button>
+      <button class="nav-item" data-view="documents">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg>
+        <span>Unterlagen</span>
+      </button>
+      <button class="nav-item" data-view="profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 3.5-6 8-6s7.2 2 8 6"/></svg>
+        <span>Profil</span>
+      </button>
+    </nav>
+
+    <dialog id="appointment-dialog">
+      <form method="dialog" id="appointment-form">
+        <div class="dialog-header">
+          <h2>Termin vereinbaren</h2>
+          <button class="dialog-close" value="cancel" aria-label="Schließen">×</button>
+        </div>
+        <label>
+          Praxis
+          <select id="practice" required>
+            <option value="Dr. Lisa Bauer">Dr. Lisa Bauer</option>
+            <option value="Zahnzentrum Wien">Zahnzentrum Wien</option>
+            <option value="Praxis am Park">Praxis am Park</option>
+          </select>
+        </label>
+        <label>
+          Grund
+          <select id="reason" required>
+            <option value="Kontrolluntersuchung">Kontrolluntersuchung</option>
+            <option value="Prophylaxe">Prophylaxe</option>
+            <option value="Schmerzen">Schmerzen</option>
+            <option value="Akuttermin">Akuttermin</option>
+          </select>
+        </label>
+        <label>
+          Datum
+          <input id="date" type="date" required />
+        </label>
+        <button class="primary-button" id="save-appointment" value="default">Termin anfragen</button>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
