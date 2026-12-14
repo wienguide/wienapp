@@ -147,6 +147,7 @@ function viewUebersicht() {
     </section>
 
     <div class="raster">
+      ${naechsterTerminKarte()}
       <article class="card schema-card">
         <h2>Ihr Zahnstatus</h2>
         ${zahnschemaHtml()}
@@ -404,6 +405,285 @@ function exportiere(obj, dateiname) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// ---------- Termine ----------
+
+const TERMIN_STATUS = { bestaetigt: 'Bestätigt', angefragt: 'Angefragt', erledigt: 'Erledigt', storniert: 'Storniert' };
+let terminHinweis = '';
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const isoLokal = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const terminStart = (t) => new Date(`${t.datum}T${t.uhrzeit}:00`);
+
+function ladeTermine() {
+  let t = null;
+  try { t = JSON.parse(localStorage.getItem('dental-app.termine') || 'null'); } catch { t = null; }
+  if (!Array.isArray(t)) {
+    t = TERMINE_SEED.map((x) => ({ ...x }));
+    speichereTermine(t);
+  }
+  return t;
+}
+
+function speichereTermine(t) {
+  localStorage.setItem('dental-app.termine', JSON.stringify(t));
+}
+
+function kommendeTermine() {
+  const jetzt = new Date();
+  return ladeTermine()
+    .filter((t) => t.status === 'bestaetigt' || t.status === 'angefragt')
+    .filter((t) => terminStart(t) >= jetzt)
+    .sort((a, b) => terminStart(a) - terminStart(b));
+}
+
+function naechsterTerminKarte() {
+  const next = kommendeTermine()[0];
+  return `
+    <article class="card">
+      <h2>Nächster Termin</h2>
+      ${next ? `
+        <p><strong>${fmtDatum(next.datum)}, ${next.uhrzeit} Uhr</strong></p>
+        <p class="meta">${esc(PRAXEN[next.praxis].praxis)} · ${esc(next.grund)}</p>
+        <p><span class="badge ${next.status === 'angefragt' ? 'geplant' : ''}">${TERMIN_STATUS[next.status]}</span></p>
+      ` : '<p class="meta">Kein Termin geplant.</p>'}
+      <a class="btn ghost small" href="#/termine">Terminplanung öffnen</a>
+    </article>`;
+}
+
+function terminKarte(t, kommend) {
+  return `
+    <li class="eintrag termin">
+      <div class="termin-kopf">
+        <time class="datum" datetime="${t.datum}T${t.uhrzeit}">${fmtDatum(t.datum)}<br>${t.uhrzeit} Uhr</time>
+        <div class="inhalt">
+          <span class="badge ${t.status === 'angefragt' ? 'geplant' : ''}">${TERMIN_STATUS[t.status]}</span>
+          <h3>${esc(t.grund)}</h3>
+          <p class="meta">${esc(PRAXEN[t.praxis].name)} · ${esc(PRAXEN[t.praxis].praxis)}</p>
+          ${t.notiz ? `<p class="meta">Notiz: ${esc(t.notiz)}</p>` : ''}
+        </div>
+      </div>
+      ${kommend ? `<div class="termin-aktion"><button class="btn ghost small" type="button" data-storno="${t.id}">Stornieren</button></div>` : ''}
+    </li>`;
+}
+
+function viewTermine() {
+  setzeTitel('Termine');
+  const alle = ladeTermine();
+  const kommend = kommendeTermine();
+  const kommendIds = new Set(kommend.map((t) => t.id));
+  const vergangen = alle
+    .filter((t) => !kommendIds.has(t.id))
+    .sort((a, b) => terminStart(b) - terminStart(a));
+  $app.innerHTML = `
+    <section class="kopf">
+      <h1>Termine</h1>
+      <button class="btn" id="neu-btn" type="button">Neuen Termin anfragen</button>
+    </section>
+    ${terminHinweis ? `<p class="erfolg" role="status">${esc(terminHinweis)}</p>` : ''}
+    <div id="formular-bereich"></div>
+    <h2>Kommende Termine</h2>
+    <ul class="liste">${kommend.map((t) => terminKarte(t, true)).join('') || '<li class="leer">Keine kommenden Termine.</li>'}</ul>
+    <h2>Vergangene Termine</h2>
+    <ul class="liste">${vergangen.map((t) => terminKarte(t, false)).join('') || '<li class="leer">Keine vergangenen Termine.</li>'}</ul>`;
+  terminHinweis = '';
+
+  document.getElementById('neu-btn').addEventListener('click', () => terminFormular());
+  document.querySelectorAll('[data-storno]').forEach((btn) => btn.addEventListener('click', () => {
+    if (!confirm('Diesen Termin wirklich stornieren?')) return;
+    const t = ladeTermine();
+    const eintrag = t.find((x) => x.id === btn.dataset.storno);
+    if (eintrag) eintrag.status = 'storniert';
+    speichereTermine(t);
+    terminHinweis = 'Termin storniert.';
+    viewTermine();
+  }));
+}
+
+function terminFormular() {
+  const heute = isoLokal(new Date());
+  const bereich = document.getElementById('formular-bereich');
+  bereich.innerHTML = `
+    <form class="card formular" id="termin-form" novalidate>
+      <h2>Neuen Termin anfragen</h2>
+      <p class="fehler" id="termin-fehler" role="alert" hidden></p>
+      <div class="feld-raster">
+        <label>Praxis
+          <select name="praxis" required>
+            ${Object.entries(PRAXEN).map(([k, v]) => `<option value="${k}">${esc(v.name)} · ${esc(v.praxis)}</option>`).join('')}
+          </select>
+        </label>
+        <label>Grund
+          <select name="grund" required>
+            ${TERMIN_GRUENDE.map((g) => `<option>${esc(g)}</option>`).join('')}
+          </select>
+        </label>
+        <label>Datum
+          <input type="date" name="datum" min="${heute}" required>
+        </label>
+        <label>Uhrzeit
+          <select name="uhrzeit" required>
+            ${TERMIN_ZEITEN.map((z) => `<option>${z}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <label class="voll">Notiz (optional)
+        <textarea name="notiz" rows="3" maxlength="300" placeholder="z. B. Beschwerden an Zahn 26"></textarea>
+      </label>
+      <p class="meta">Termine sind Montag bis Freitag möglich. Die Praxis bestätigt Ihre Anfrage.</p>
+      <div class="aktionen">
+        <button class="btn" type="submit">Anfrage senden</button>
+        <button class="btn ghost" type="button" id="termin-abbrechen">Abbrechen</button>
+      </div>
+    </form>`;
+  bereich.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const form = document.getElementById('termin-form');
+  const fehler = document.getElementById('termin-fehler');
+  document.getElementById('termin-abbrechen').addEventListener('click', () => { bereich.innerHTML = ''; });
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(form);
+    const t = {
+      id: 't' + Date.now(),
+      praxis: fd.get('praxis'),
+      grund: fd.get('grund'),
+      datum: fd.get('datum'),
+      uhrzeit: fd.get('uhrzeit'),
+      notiz: fd.get('notiz').trim(),
+      status: 'angefragt',
+    };
+    const problem = pruefeTermin(t);
+    if (problem) { fehler.textContent = problem; fehler.hidden = false; return; }
+    const alle = ladeTermine();
+    alle.push(t);
+    speichereTermine(alle);
+    terminHinweis = 'Ihre Terminanfrage wurde gesendet.';
+    viewTermine();
+  });
+}
+
+// Gibt eine Fehlermeldung zurück oder null, wenn der Termin gültig ist
+function pruefeTermin(t) {
+  if (!t.datum) return 'Bitte ein Datum wählen.';
+  const tag = new Date(`${t.datum}T12:00:00`).getDay();
+  if (tag === 0 || tag === 6) return 'Am Wochenende sind keine Termine möglich.';
+  if (terminStart(t) < new Date()) return 'Der gewählte Zeitpunkt liegt in der Vergangenheit.';
+  const belegt = ladeTermine().some((x) => x.status !== 'storniert' && x.status !== 'erledigt' &&
+    x.praxis === t.praxis && x.datum === t.datum && x.uhrzeit === t.uhrzeit);
+  if (belegt) return 'Dieser Termin ist in dieser Praxis bereits belegt. Bitte eine andere Uhrzeit wählen.';
+  return null;
+}
+
+// ---------- Profil ----------
+
+const PROFIL_STANDARD = {
+  email: '', telefon: '', adresse: '', hausarzt: '', notfallkontakt: '',
+  bevorzugtePraxis: 'beispiel', terminerinnerung: true,
+};
+
+function ladeProfil() {
+  try {
+    return { ...PROFIL_STANDARD, ...JSON.parse(localStorage.getItem('dental-app.profil') || '{}') };
+  } catch { return { ...PROFIL_STANDARD }; }
+}
+
+function viewProfil() {
+  setzeTitel('Profil');
+  const s = Auth.getSession();
+  const p = ladeProfil();
+  $app.innerHTML = `
+    <h1>Profil</h1>
+
+    <section class="card">
+      <h2>Persönliche Daten</h2>
+      <p class="meta">Diese Angaben stammen aus Ihrer Anmeldung${s.identity.quelle ? ` (${esc(s.identity.quelle)})` : ''} und können hier nicht geändert werden.</p>
+      <dl class="fakten">
+        <dt>Name</dt><dd>${esc(s.identity.name)}</dd>
+        <dt>Geburtsdatum</dt><dd>${fmtDatum(s.identity.geburtsdatum)}</dd>
+        <dt>SV-Nummer</dt><dd>${esc(PATIENT.svnr_maskiert)}</dd>
+        <dt>Versicherung</dt><dd>${esc(PATIENT.versicherung)}</dd>
+      </dl>
+    </section>
+
+    <form class="card formular" id="profil-form" novalidate>
+      <h2>Kontakt und Präferenzen</h2>
+      <p class="fehler" id="profil-fehler" role="alert" hidden></p>
+      <div class="feld-raster">
+        <label>E-Mail
+          <input type="email" name="email" autocomplete="email" value="${esc(p.email)}">
+        </label>
+        <label>Telefon
+          <input type="tel" name="telefon" autocomplete="tel" value="${esc(p.telefon)}">
+        </label>
+        <label class="voll">Adresse
+          <input type="text" name="adresse" autocomplete="street-address" value="${esc(p.adresse)}">
+        </label>
+        <label>Hausärztin oder Hausarzt
+          <input type="text" name="hausarzt" value="${esc(p.hausarzt)}">
+        </label>
+        <label>Notfallkontakt
+          <input type="text" name="notfallkontakt" value="${esc(p.notfallkontakt)}">
+        </label>
+        <label>Bevorzugte Praxis
+          <select name="bevorzugtePraxis">
+            ${Object.entries(PRAXEN).map(([k, v]) => `<option value="${k}" ${p.bevorzugtePraxis === k ? 'selected' : ''}>${esc(v.name)} · ${esc(v.praxis)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <label class="schalter">
+        <input type="checkbox" name="terminerinnerung" ${p.terminerinnerung ? 'checked' : ''}>
+        <span>Erinnerung vor Terminen per E-Mail</span>
+      </label>
+      <div class="aktionen">
+        <button class="btn" type="submit">Speichern</button>
+        <span id="profil-status" role="status" class="meta"></span>
+      </div>
+    </form>
+
+    <section class="card">
+      <h2>Konto</h2>
+      <div class="aktionen">
+        <button class="btn ghost" type="button" id="profil-abmelden">Abmelden</button>
+        <button class="btn ghost" type="button" id="profil-reset">Eigene Angaben und Termin-Anfragen zurücksetzen</button>
+      </div>
+    </section>`;
+
+  const form = document.getElementById('profil-form');
+  const fehler = document.getElementById('profil-fehler');
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(form);
+    const neu = {
+      email: fd.get('email').trim(),
+      telefon: fd.get('telefon').trim(),
+      adresse: fd.get('adresse').trim(),
+      hausarzt: fd.get('hausarzt').trim(),
+      notfallkontakt: fd.get('notfallkontakt').trim(),
+      bevorzugtePraxis: fd.get('bevorzugtePraxis'),
+      terminerinnerung: fd.get('terminerinnerung') === 'on',
+    };
+    if (neu.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(neu.email)) {
+      fehler.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+      fehler.hidden = false;
+      return;
+    }
+    fehler.hidden = true;
+    localStorage.setItem('dental-app.profil', JSON.stringify(neu));
+    document.getElementById('profil-status').textContent = 'Gespeichert.';
+  });
+  document.getElementById('profil-abmelden').addEventListener('click', () => {
+    Auth.logout();
+    location.hash = '#/login';
+    route();
+  });
+  document.getElementById('profil-reset').addEventListener('click', () => {
+    if (!confirm('Ihre Kontaktangaben und die Termin-Anfragen im Browser werden gelöscht. Fortfahren?')) return;
+    localStorage.removeItem('dental-app.profil');
+    localStorage.removeItem('dental-app.termine');
+    viewProfil();
+  });
+}
+
 // ---------- Routing ----------
 
 function route() {
@@ -418,6 +698,8 @@ function route() {
   if (pfad === '/' || pfad === '/login' || pfad === '/uebersicht') return viewUebersicht();
   if (pfad === '/verlauf') return viewVerlauf();
   if (pfad === '/roentgen') return viewRoentgen();
+  if (pfad === '/termine') return viewTermine();
+  if (pfad === '/profil') return viewProfil();
   if ((m = pfad.match(/^\/zahn\/(\d{2})$/))) return viewZahn(m[1]);
   if ((m = pfad.match(/^\/eintrag\/([\w-]+)$/))) return viewEintrag(m[1]);
   if (pfad === '/zugriff') return viewZugriff();

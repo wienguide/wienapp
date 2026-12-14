@@ -108,3 +108,28 @@ const ZUGRIFFE = [
   { zeit: '2026-05-02 10:05', wer: PRAXEN.beispiel.name + ' (' + PRAXEN.beispiel.praxis + ')', zweck: 'Behandlung: Füllung', art: 'Behandler' },
   { zeit: '2025-11-10 14:30', wer: PRAXEN.test.name + ' (' + PRAXEN.test.praxis + ')', zweck: 'Behandlung: Wurzelkanal', art: 'Behandler' },
 ];
+
+// Terminplanung: Startdaten (Testdaten). Neue Anfragen werden im Browser gespeichert.
+const TERMIN_GRUENDE = [
+  'Vorsorgeuntersuchung',
+  'Zahnreinigung',
+  'Schmerzen / akute Beschwerden',
+  'Füllung oder Behandlungsplan',
+  'Kontrolle nach Behandlung',
+  'Sonstiges',
+];
+
+const TERMIN_ZEITEN = (() => {
+  const z = [];
+  for (let h = 8; h <= 16; h++) for (const m of [0, 30]) {
+    if (h === 16 && m === 30) continue;
+    z.push(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+  }
+  return z;
+})();
+
+const TERMINE_SEED = [
+  { id: 't1', datum: '2026-12-18', uhrzeit: '09:00', praxis: 'beispiel', grund: 'Zahnreinigung', status: 'bestaetigt', notiz: '' },
+  { id: 't2', datum: '2027-01-08', uhrzeit: '14:30', praxis: 'beispiel', grund: 'Füllung oder Behandlungsplan', status: 'angefragt', notiz: 'Karies an Zahn 26 besprechen' },
+  { id: 't3', datum: '2026-09-15', uhrzeit: '08:30', praxis: 'roentgen', grund: 'Sonstiges', status: 'erledigt', notiz: 'Panorama-Röntgen' },
+];
