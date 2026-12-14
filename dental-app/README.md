@@ -144,3 +144,30 @@ Die Demo-Anmeldung auf dem Startbildschirm läuft dann über `POST /api/auth/dem
 **Native Apps:** Für iOS und Android die Backend-Adresse vor `api.js` setzen, z. B. `window.DENTAL_API_BASE = 'https://api.example.org';`. Erlaubte Herkünfte gibt `CORS_ORIGINS` an (kommagetrennt).
 
 **Offline:** Ist kein Server erreichbar, etwa bei `dist/dental-app.html` direkt im Browser, speichert die App Termine und Profil lokal.
+
+## Deployment: dental-app.wienapp.at
+
+Die Vorlage für den Betrieb liegt bei: `Dockerfile` und `render.yaml` (Render-Blueprint). Der Dienst läuft als ein Container, der Backend und Web-App ausliefert.
+
+**Schritte**
+
+1. **Repository verbinden:** Bei Render über *New → Blueprint* das Repository `wienguide/wienapp` wählen. Die Datei `dental-app/render.yaml` wird erkannt.
+2. **Eigene Domain:** Beim Dienst *Settings → Custom Domains* `dental-app.wienapp.at` eintragen.
+3. **DNS:** Beim Anbieter von `wienapp.at` einen CNAME-Eintrag `dental-app` auf die von Render angezeigte Adresse setzen. Die TLS-Zertifikate stellt Render danach automatisch aus.
+4. **Prüfen:** `https://dental-app.wienapp.at/api/health` liefert `{"ok":true,...}`. Die Startseite trägt `noindex`, und `robots.txt` sperrt Suchmaschinen aus.
+
+**Wichtig vor dem Live-Betrieb**
+
+- `DEMO_LOGIN` auf `false` setzen, sobald eine echte Anmeldung existiert.
+- Die Daten liegen auf dem Disk unter `/data/db.json`. Vor Änderungen am Dienst ein Backup ziehen.
+- Den Starter-Plan wählen, weil persistente Disks in Render nur in bezahlten Plänen verfügbar sind.
+
+**Native Apps gegen das Backend**
+
+In `www/index.html` vor `api.js` setzen:
+
+```html
+<script>window.DENTAL_API_BASE = 'https://dental-app.wienapp.at';</script>
+```
+
+Dann `npm run sync` ausführen und die App neu bauen. Die erlaubten Herkünfte für iOS und Android stehen bereits in `render.yaml` (`CORS_ORIGINS`).

@@ -1,0 +1,21 @@
+# Render-Blueprint: Backend und Web-App für dental-app.wienapp.at
+# Import in Render: New → Blueprint → Repository wählen. Pfad: dental-app/render.yaml
+services:
+  - type: web
+    name: dental-app
+    runtime: docker
+    rootDir: dental-app
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    plan: starter            # Persistente Disks gibt es nur in bezahlten Plänen
+    envVars:
+      - key: DEMO_LOGIN
+        value: "true"
+      - key: NOINDEX
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "capacitor://localhost,https://localhost,http://localhost"
+    disk:
+      name: dental-data
+      mountPath: /data
+      sizeGB: 1

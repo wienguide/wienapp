@@ -28,6 +28,8 @@ const DEMO_LOGIN = process.env.DEMO_LOGIN !== 'false';
 const SESSION_MIN = 15;
 const MAX_BODY = 16 * 1024;
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+// Suchmaschinen fernhalten (Demo-/Testbetrieb). NOINDEX=false schaltet das ab.
+const NOINDEX = process.env.NOINDEX !== 'false';
 
 // ---- Stammdaten (Testdaten, wie in www/data.js) ----
 const PRAXEN = {
@@ -78,6 +80,7 @@ function sende(req, res, status, obj) {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   };
+  if (NOINDEX) head['X-Robots-Tag'] = 'noindex, nofollow';
   if (origin && CORS_ORIGINS.includes(origin)) {
     head['Access-Control-Allow-Origin'] = origin;
     head['Vary'] = 'Origin';
@@ -305,6 +308,7 @@ function statisch(req, res, pfad) {
       return res.end('Nicht gefunden');
     }
     res.writeHead(200, {
+      ...(NOINDEX ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
       'Content-Type': MIME[path.extname(datei)] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
@@ -321,6 +325,10 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'OPTIONS') return sende(req, res, 204);
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname === '/robots.txt' && NOINDEX) {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('User-agent: *\nDisallow: /\n');
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpFehler(405, 'Methode nicht erlaubt.');
     return statisch(req, res, url.pathname);
   } catch (e) {
