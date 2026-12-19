@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1b2a4a">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dental App">
   <title>Dental App</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <style>
 :root {
   --primary: #1b2a4a;
@@ -237,7 +241,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
     padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); z-index: 5;
     box-shadow: 0 -2px 8px rgba(0,0,0,.12);
   }
-  .topbar nav a { font-size: .8rem; padding: .4rem .35rem; text-align: center; flex: 1; }
+  .topbar nav a { font-size: .8rem; padding: .4rem .35rem; text-align: center; flex: 0 0 auto; }
   .topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; }
   main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
   .footer { padding-bottom: 5.5rem; }
@@ -273,6 +277,62 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .termin .datum { min-width: 7rem; font-weight: 600; color: var(--primary); }
 .termin .termin-aktion { padding: 0 1rem .8rem; }
 
+/* ---- Navigation mit mehr Einträgen: horizontal scrollbar ---- */
+.topbar nav { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.topbar nav::-webkit-scrollbar { display: none; }
+.topbar nav a { white-space: nowrap; }
+
+/* ---- Zeitachse pro Zahn ---- */
+.zeitachse { list-style: none; margin: .5rem 0 0 .6rem; padding: 0; border-left: 3px solid var(--border); }
+.zeit-punkt { position: relative; padding: 0 0 1.3rem 1.3rem; --punkt: var(--muted); }
+.zeit-punkt::before {
+  content: ""; position: absolute; left: -9px; top: .3rem; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--punkt); box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--border);
+}
+.zeit-punkt time { display: block; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.zeit-punkt .badge { margin: .2rem .3rem 0 0; }
+.zeit-punkt p { margin: .2rem 0 0; }
+.zeit-punkt.z-gesund { --punkt: var(--z-gesund-b); }
+.zeit-punkt.z-karies { --punkt: var(--z-karies-b); }
+.zeit-punkt.z-fuellung { --punkt: var(--z-fuellung-b); }
+.zeit-punkt.z-krone { --punkt: var(--z-krone-b); }
+.zeit-punkt.z-wurzelbehandlung { --punkt: var(--z-wurzelbehandlung-b); }
+.zeit-punkt.z-implantat { --punkt: var(--z-implantat-b); }
+.zeit-punkt.z-retiniert { --punkt: var(--z-retiniert-b); }
+.zeit-punkt.z-fehlt { --punkt: var(--z-fehlt-b); }
+
+/* ---- Kostenplan ---- */
+.plan-karte { margin-bottom: .9rem; }
+.plan-kopf { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.plan-kopf h2 { margin: 0; }
+.plan-karte.angenommen { border-left: 4px solid #10b981; }
+.plan-karte.abgelehnt { border-left: 4px solid var(--danger); }
+
+/* ---- Freigaben ---- */
+.auswahl { border: 1px solid var(--border); border-radius: 10px; padding: .6rem .9rem; margin: 0 0 1rem; }
+.auswahl legend { font-weight: 600; padding: 0 .3rem; }
+.auswahl .schalter { margin: .35rem 0; }
+.freigabe-link { word-break: break-all; font-size: .95rem; background: var(--soft); padding: .6rem .8rem; border-radius: 10px; }
+
+/* ---- Sichtbarer Fokus für Tastaturnutzung ---- */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Barrierefreiheit: größere Schrift und hoher Kontrast ---- */
+html.schrift-gross { font-size: 120%; }
+html.schrift-gross body { font-size: 1rem; }
+html.kontrast-hoch body { background: #fff; color: #000; }
+html.kontrast-hoch .card { border: 2px solid #000; box-shadow: none; }
+html.kontrast-hoch .meta, html.kontrast-hoch .hinweis, html.kontrast-hoch .vertrauen,
+html.kontrast-hoch .legende, html.kontrast-hoch .schema-hinweis, html.kontrast-hoch .footer { color: #111; }
+html.kontrast-hoch a { color: #0000ee; }
+html.kontrast-hoch .btn { border: 2px solid #000; }
+html.kontrast-hoch .btn.id-austria { background: #ffb000; color: #000; border-color: #000; }
+
+/* hidden-Attribut immer respektieren (z. B. Navigation auf der öffentlichen Freigabeseite) */
+[hidden] { display: none !important; }
+html.kontrast-hoch .topbar a, html.kontrast-hoch .topbar .brand { color: #fff; }
+html.kontrast-hoch .topbar nav a[aria-current], html.kontrast-hoch .topbar nav a.aktiv { background: #ffb000; color: #000; }
+
 </style>
 </head>
 <body>
@@ -283,20 +343,23 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
       <span>Dental App</span>
     </a>
     <nav id="nav" aria-label="Hauptmenü" hidden>
-      <a href="#/uebersicht">Übersicht</a>
-      <a href="#/verlauf">Verlauf</a>
-      <a href="#/termine">Termine</a>
-      <a href="#/roentgen">Röntgen</a>
-      <a href="#/profil">Profil</a>
-      <a href="#/zugriff">Zugriff</a>
+      <a href="#/uebersicht" data-i18n="nav_uebersicht">Übersicht</a>
+      <a href="#/verlauf" data-i18n="nav_verlauf">Verlauf</a>
+      <a href="#/termine" data-i18n="nav_termine">Termine</a>
+      <a href="#/roentgen" data-i18n="nav_roentgen">Röntgen</a>
+      <a href="#/plan" data-i18n="nav_plan">Kostenplan</a>
+      <a href="#/freigaben" data-i18n="nav_freigaben">Freigaben</a>
+      <a href="#/profil" data-i18n="nav_profil">Profil</a>
+      <a href="#/zugriff" data-i18n="nav_zugriff">Zugriff</a>
     </nav>
-    <button id="logout-btn" class="btn ghost small" type="button" hidden>Abmelden</button>
+    <button id="logout-btn" class="btn ghost small" type="button" hidden data-i18n="abmelden">Abmelden</button>
   </header>
 
   <main id="app" tabindex="-1"></main>
 
   <footer class="footer">Prototyp mit fiktiven Testdaten. Keine echten Gesundheitsdaten.</footer>
 
+  
   
   
   
@@ -532,6 +595,13 @@ const TERMINE_SEED = [
   { id: 't3', datum: '2026-09-15', uhrzeit: '08:30', praxis: 'roentgen', grund: 'Sonstiges', status: 'erledigt', notiz: 'Panorama-Röntgen' },
 ];
 
+// Kostenplan vorab (fiktive Testdaten). Entscheidungen speichert der Server bzw. der Browser.
+const PLAN_SEED = [
+  { id: 'p1', titel: 'Füllung Zahn 26', zaehne: [26], beschreibung: 'Kariöse Stelle entfernen und mit Komposit füllen.', kosten: 95, kassenanteil: 47.5 },
+  { id: 'p2', titel: 'Professionelle Zahnreinigung', zaehne: [], beschreibung: 'Entfernung von Zahnstein und Verfärbungen, Mundhygiene-Beratung.', kosten: 120, kassenanteil: 60 },
+  { id: 'p3', titel: 'Kontrolle Zahn 48 (Weisheitszahn)', zaehne: [48], beschreibung: 'Beobachtung des Weisheitszahns. Derzeit ist keine Behandlung nötig.', kosten: 0, kassenanteil: 0 },
+];
+
 </script>
 <script>
 // API-Client. Spricht das Backend (backend/server.js) an.
@@ -667,10 +737,42 @@ const Api = (() => {
     return mitFallback(async () => { await anfrage('PUT', '/api/profil', { ...PROFIL_STANDARD }); }, () => {});
   }
 
+  // ---- Kostenplan (Entscheidungen: angenommen | abgelehnt | offen) ----
+  async function planEntscheidungen() {
+    return mitFallback(async () => (await anfrage('GET', '/api/plan')).entscheidungen,
+      () => lokal.lese('dental-app.plan', {}));
+  }
+
+  async function planSetzen(id, entscheidung) {
+    return mitFallback(async () => (await anfrage('PUT', `/api/plan/${encodeURIComponent(id)}`, { entscheidung })).entscheidung, () => {
+      const map = lokal.lese('dental-app.plan', {});
+      map[id] = entscheidung;
+      lokal.schreibe('dental-app.plan', map);
+      return entscheidung;
+    });
+  }
+
+  // ---- Freigaben (Zweitmeinung): nur mit Verbindung zum Server ----
+  async function mitServer(fn) {
+    try { return await fn(); } catch (e) {
+      if (e instanceof Offline) throw new Error('Freigaben benötigen eine Verbindung zum Server.');
+      throw e;
+    }
+  }
+
+  const freigabenLaden = () => mitServer(async () => (await anfrage('GET', '/api/freigaben')).freigaben);
+  const freigabeErstellen = (f) => mitServer(() => anfrage('POST', '/api/freigaben', f));
+  const freigabeWiderrufen = (id) => mitServer(async () =>
+    (await anfrage('POST', `/api/freigaben/${encodeURIComponent(id)}/widerruf`, {})).freigabe);
+  // Öffentlich abrufbar über den Link, ohne Anmeldung
+  const geteilt = (token) => mitServer(() => anfrage('GET', `/api/geteilt/${encodeURIComponent(token)}`));
+
   return {
     demoLogin, setzeToken, abmelden,
     termine, terminAnfragen, terminStornieren, terminPruefung,
     profil, profilSpeichern, profilZuruecksetzen,
+    planEntscheidungen, planSetzen,
+    freigabenLaden, freigabeErstellen, freigabeWiderrufen, geteilt,
     SitzungAbgelaufen,
   };
 })();
@@ -793,6 +895,434 @@ const Auth = (() => {
 
 </script>
 <script>
+// Zusatzfunktionen: Sprache und Barrierefreiheit, Zeitachse pro Zahn, Vorsorge-Erinnerungen,
+// Kostenplan, Freigaben (Zweitmeinung), CSV-Export und Offline-Betrieb.
+// Die Funktionen werden von app.js aufgerufen.
+
+// ---------- Herunterladen ----------
+
+function herunterladen(inhalt, mime, dateiname) {
+  const blob = new Blob([inhalt], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: dateiname });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------- Sprache und Barrierefreiheit ----------
+
+const SPRACHEN = { 'de-AT': 'Deutsch', 'en-GB': 'English', 'hr-HR': 'Hrvatski', 'sr-RS': 'Srpski', 'tr-TR': 'Türkçe' };
+const SPRACH_STANDARD = { sprache: 'de-AT', schrift: 'normal', kontrast: false };
+
+// Übersetzt werden Navigation, Startseite und Schaltflächen. Befunde bleiben auf Deutsch.
+const I18N_SCHLUESSEL = [
+  'nav_uebersicht', 'nav_verlauf', 'nav_termine', 'nav_roentgen', 'nav_plan', 'nav_freigaben', 'nav_profil', 'nav_zugriff',
+  'abmelden', 'hallo', 'verlauf_oeffnen', 'h_termin', 'h_zahnstatus', 'h_schritte', 'h_kosten', 'h_letzte', 'h_erinnerung', 'vorlesen',
+];
+const I18N_WERTE = {
+  'de-AT': ['Übersicht', 'Verlauf', 'Termine', 'Röntgen', 'Kostenplan', 'Freigaben', 'Profil', 'Zugriff',
+    'Abmelden', 'Hallo', 'Gesamten Verlauf ansehen', 'Nächster Termin', 'Ihr Zahnstatus', 'Nächste Schritte', 'Kosten', 'Letzte Einträge', 'Vorsorge-Erinnerungen', 'Vorlesen'],
+  'en-GB': ['Overview', 'History', 'Appointments', 'X-rays', 'Cost plan', 'Sharing', 'Profile', 'Access log',
+    'Log out', 'Hello', 'View full history', 'Next appointment', 'Your tooth status', 'Next steps', 'Costs', 'Recent entries', 'Check-up reminders', 'Read aloud'],
+  'hr-HR': ['Pregled', 'Povijest', 'Termini', 'Rendgen', 'Plan troškova', 'Dijeljenje', 'Profil', 'Pristup i evidencija',
+    'Odjava', 'Pozdrav', 'Pogledaj cijelu povijest', 'Sljedeći termin', 'Stanje vaših zuba', 'Sljedeći koraci', 'Troškovi', 'Posljednji unosi', 'Podsjetnici za preglede', 'Čitaj naglas'],
+  'sr-RS': ['Pregled', 'Istorija', 'Termini', 'Rendgen', 'Plan troškova', 'Deljenje', 'Profil', 'Pristup i evidencija',
+    'Odjava', 'Zdravo', 'Pogledaj celu istoriju', 'Sledeći termin', 'Stanje vaših zuba', 'Sledeći koraci', 'Troškovi', 'Poslednji unosi', 'Podsetnici za preglede', 'Pročitaj naglas'],
+  'tr-TR': ['Genel Bakış', 'Geçmiş', 'Randevular', 'Röntgen', 'Tedavi Planı', 'Paylaşım', 'Profil', 'Erişim Kaydı',
+    'Çıkış', 'Merhaba', 'Tüm geçmişi görüntüle', 'Sonraki randevu', 'Diş durumunuz', 'Sonraki adımlar', 'Maliyetler', 'Son kayıtlar', 'Kontrol hatırlatmaları', 'Sesli oku'],
+};
+const I18N = Object.fromEntries(Object.entries(I18N_WERTE).map(([sprache, werte]) =>
+  [sprache, Object.fromEntries(I18N_SCHLUESSEL.map((k, i) => [k, werte[i]]))]));
+
+function einstellungen() {
+  try {
+    return { ...SPRACH_STANDARD, ...JSON.parse(localStorage.getItem('dental-app.a11y') || '{}') };
+  } catch {
+    return { ...SPRACH_STANDARD };
+  }
+}
+
+function speichereEinstellungen(neu) {
+  localStorage.setItem('dental-app.a11y', JSON.stringify({ ...einstellungen(), ...neu }));
+  wendeEinstellungenAn();
+}
+
+function t(schluessel) {
+  const e = einstellungen();
+  return (I18N[e.sprache] && I18N[e.sprache][schluessel]) || I18N['de-AT'][schluessel] || schluessel;
+}
+
+// Setzt Sprache, Schriftgröße und Kontrast und übersetzt alle Elemente mit data-i18n
+function wendeEinstellungenAn() {
+  const e = einstellungen();
+  const html = document.documentElement;
+  html.lang = e.sprache;
+  html.classList.toggle('schrift-gross', e.schrift === 'gross');
+  html.classList.toggle('kontrast-hoch', !!e.kontrast);
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+}
+
+function einstellungenHtml() {
+  const e = einstellungen();
+  return `
+    <form class="card formular" id="a11y-form">
+      <h2>Sprache und Barrierefreiheit</h2>
+      <p class="meta">Übersetzt werden Navigation, Startseite und wichtige Begriffe. Formulare, Befunde und medizinische Texte bleiben auf Deutsch.</p>
+      <div class="feld-raster">
+        <label>Sprache
+          <select name="sprache">
+            ${Object.entries(SPRACHEN).map(([k, v]) => `<option value="${k}" ${e.sprache === k ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+        </label>
+        <label>Schriftgröße
+          <select name="schrift">
+            <option value="normal" ${e.schrift === 'normal' ? 'selected' : ''}>Normal</option>
+            <option value="gross" ${e.schrift === 'gross' ? 'selected' : ''}>Groß</option>
+          </select>
+        </label>
+      </div>
+      <label class="schalter">
+        <input type="checkbox" name="kontrast" ${e.kontrast ? 'checked' : ''}>
+        <span>Hoher Kontrast</span>
+      </label>
+    </form>`;
+}
+
+function bindeEinstellungen() {
+  const form = document.getElementById('a11y-form');
+  if (!form) return;
+  form.addEventListener('change', () => {
+    const fd = new FormData(form);
+    speichereEinstellungen({ sprache: fd.get('sprache'), schrift: fd.get('schrift'), kontrast: fd.get('kontrast') === 'on' });
+  });
+}
+
+// Vorlesen des Befunds. Der Text ist deutsch, daher immer mit deutscher Stimme.
+function bindeVorlesen(e) {
+  const btn = document.getElementById('vorlesen-btn');
+  if (!btn) return;
+  if (!('speechSynthesis' in window)) { btn.hidden = true; return; }
+  btn.addEventListener('click', () => {
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+    const u = new SpeechSynthesisUtterance(`${e.titel}. ${e.text}`);
+    u.lang = 'de-AT';
+    speechSynthesis.speak(u);
+  });
+}
+
+// ---------- Zeitachse pro Zahn ----------
+
+function zeitachseHtml(liste, zahn) {
+  const reihe = [...liste].sort((a, b) => a.datum.localeCompare(b.datum));
+  return `
+    <ol class="zeitachse" aria-label="Zeitachse für Zahn ${zahn}">
+      ${reihe.map((e) => `
+        <li class="zeit-punkt${e.zustand ? ' z-' + e.zustand : ''}">
+          <time datetime="${e.datum}">${fmtDatum(e.datum)}</time>
+          <a href="#/eintrag/${e.id}"><strong>${esc(e.titel)}</strong></a>
+          <span class="badge">${esc(TYP[e.typ])}</span>
+          <p class="meta">${e.zustand ? 'Zustand danach: ' + esc(ZUSTAND[e.zustand]) : 'Keine Änderung am Zustand'}${e.status === 'geplant' ? ' · geplant' : ''}</p>
+        </li>`).join('')}
+    </ol>`;
+}
+
+// ---------- Vorsorge-Erinnerungen (Kalenderdatei) ----------
+
+let letzteErinnerungen = {};
+
+const tagNach = (iso, tage) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + tage); return isoLokal(d); };
+
+// Ganztägige Erinnerung als .ics (iCalendar), mit Hinweis 7 Tage vorher
+function kalenderDatei(titel, iso, beschreibung) {
+  const maskiere = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const stempel = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dental App//DE', 'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${iso}-${Math.random().toString(36).slice(2, 10)}@dental-app`,
+    `DTSTAMP:${stempel}`,
+    `DTSTART;VALUE=DATE:${iso.replace(/-/g, '')}`,
+    `DTEND;VALUE=DATE:${tagNach(iso, 1).replace(/-/g, '')}`,
+    `SUMMARY:${maskiere(titel)}`,
+    `DESCRIPTION:${maskiere(beschreibung)}`,
+    'BEGIN:VALARM', 'TRIGGER:-P7D', 'ACTION:DISPLAY', 'DESCRIPTION:Erinnerung', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+}
+
+async function erinnerungKarteHtml(naechsteIso) {
+  const entscheidungen = await Api.planEntscheidungen();
+  const offen = PLAN_SEED.filter((p) => (entscheidungen[p.id] || 'offen') === 'offen');
+  const liste = [{ id: 'vorsorge', titel: 'Vorsorgetermin', iso: naechsteIso, text: 'Richtwert: 6 Monate nach der letzten Prophylaxe.' }];
+  if (offen.length) {
+    liste.push({ id: 'plan', titel: 'Kostenplan entscheiden', iso: tagNach(isoLokal(new Date()), 14), text: `${offen.length} offene Position(en) im Kostenplan.` });
+  }
+  letzteErinnerungen = Object.fromEntries(liste.map((r) => [r.id, r]));
+  return `
+    <article class="card">
+      <h2 data-i18n="h_erinnerung">Vorsorge-Erinnerungen</h2>
+      <ul class="aufgaben">
+        ${liste.map((r) => `
+          <li>
+            <strong>${esc(r.titel)}:</strong> ca. ${fmtDatum(r.iso)}<br>
+            <span class="meta">${esc(r.text)}</span><br>
+            <button class="btn ghost small" type="button" data-ics="${r.id}">Im Kalender speichern</button>
+          </li>`).join('')}
+      </ul>
+    </article>`;
+}
+
+function bindeErinnerungen() {
+  document.querySelectorAll('[data-ics]').forEach((btn) => btn.addEventListener('click', () => {
+    const r = letzteErinnerungen[btn.dataset.ics];
+    if (!r) return;
+    herunterladen(kalenderDatei(`${r.titel} – Dental App`, r.iso, r.text), 'text/calendar;charset=utf-8', `dental-app-${r.id}.ics`);
+  }));
+}
+
+// ---------- Verlauf als CSV ----------
+
+// Zellen, die mit = + - @ beginnen, werden entschärft (Formeln in Tabellenkalkulationen)
+function csvZelle(v) {
+  let s = v === undefined || v === null ? '' : String(v);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+const geldCsv = (n) => (n === undefined ? '' : Number(n).toFixed(2).replace('.', ','));
+
+function verlaufAlsCsv(liste) {
+  const kopf = ['Datum', 'Art', 'Titel', 'Zähne (FDI)', 'Behandelnde Person', 'Praxis', 'Material', 'Zustand danach', 'Kosten (EUR)', 'Kassenanteil (EUR)', 'Befund'];
+  const zeilen = [...liste].sort((a, b) => a.datum.localeCompare(b.datum)).map((e) => [
+    fmtDatum(e.datum), TYP[e.typ], e.titel, e.zaehne.join(', '), e.behandler.name, e.behandler.praxis,
+    e.material || '', e.zustand ? ZUSTAND[e.zustand] : '', geldCsv(e.kosten), geldCsv(e.kassenanteil), e.text,
+  ]);
+  // BOM, damit Excel die Umlaute richtig liest; Semikolon als Trennzeichen (deutsche Tabellenkalkulationen)
+  return '\uFEFF' + [kopf, ...zeilen].map((z) => z.map(csvZelle).join(';')).join('\r\n') + '\r\n';
+}
+
+// ---------- Kostenplan ----------
+
+const PLAN_TEXT = { angenommen: 'Angenommen', abgelehnt: 'Abgelehnt', offen: 'Offen' };
+
+function planKarte(p) {
+  const e = p.entscheidung;
+  return `
+    <li class="card plan-karte ${e}">
+      <div class="plan-kopf">
+        <h2>${esc(p.titel)}</h2>
+        <span class="badge ${e === 'offen' ? 'geplant' : ''}">${PLAN_TEXT[e]}</span>
+      </div>
+      <p>${esc(p.beschreibung)}</p>
+      <p class="meta">Zähne: ${p.zaehne.length ? p.zaehne.join(', ') : '–'} · Kosten ${fmtEuro(p.kosten)} · Kassenanteil ${fmtEuro(p.kassenanteil)} · Eigenanteil ${fmtEuro(p.kosten - p.kassenanteil)}</p>
+      <div class="aktionen">
+        ${e !== 'angenommen' ? `<button class="btn small" type="button" data-plan="${p.id}" data-wert="angenommen">Annehmen</button>` : ''}
+        ${e !== 'abgelehnt' ? `<button class="btn ghost small" type="button" data-plan="${p.id}" data-wert="abgelehnt">Ablehnen</button>` : ''}
+        ${e !== 'offen' ? `<button class="btn ghost small" type="button" data-plan="${p.id}" data-wert="offen">Entscheidung zurücknehmen</button>` : ''}
+      </div>
+    </li>`;
+}
+
+async function viewPlan() {
+  setzeTitel('Kostenplan');
+  const entscheidungen = await Api.planEntscheidungen();
+  const positionen = PLAN_SEED.map((p) => ({ ...p, entscheidung: entscheidungen[p.id] || 'offen' }));
+  const zaehlt = positionen.filter((p) => p.entscheidung !== 'abgelehnt');
+  const gesamt = zaehlt.reduce((a, p) => a + p.kosten, 0);
+  const kasse = zaehlt.reduce((a, p) => a + p.kassenanteil, 0);
+  $app.innerHTML = `
+    <h1>Kostenplan</h1>
+    <p class="meta">Vorab-Kostenplan Ihrer Zahnärztin oder Ihres Zahnarztes. Sie entscheiden, welche Behandlungen durchgeführt werden. Abgelehnte Positionen werden nicht berechnet.</p>
+    <p class="meta" id="plan-hinweis" role="status"></p>
+    <ul class="liste plan">${positionen.map(planKarte).join('')}</ul>
+    <section class="card">
+      <h2>Summe ohne abgelehnte Positionen</h2>
+      <dl class="kosten">
+        <dt>Behandlungskosten</dt><dd>${fmtEuro(gesamt)}</dd>
+        <dt>Voraussichtlicher Kassenanteil</dt><dd>${fmtEuro(kasse)}</dd>
+        <dt>Voraussichtlicher Eigenanteil</dt><dd>${fmtEuro(gesamt - kasse)}</dd>
+      </dl>
+      <p class="meta">Richtwerte ohne Gewähr. Die tatsächlichen Erstattungen hängen von Ihrem Versicherungsvertrag ab.</p>
+    </section>`;
+
+  $app.querySelectorAll('[data-plan]').forEach((btn) => btn.addEventListener('click', async () => {
+    try {
+      await Api.planSetzen(btn.dataset.plan, btn.dataset.wert);
+      viewPlan();
+    } catch (e) {
+      document.getElementById('plan-hinweis').textContent = e.message;
+    }
+  }));
+}
+
+// ---------- Freigaben (Zweitmeinung) ----------
+
+const FREIGABE_TAGE = [1, 7, 30, 90];
+let freigabeHinweis = '';
+
+const freigabeLink = (token) => `${location.href.split('#')[0]}#/geteilt/${token}`;
+
+function freigabeListeHtml(liste) {
+  if (!liste.length) return '<p class="leer">Noch keine Freigaben.</p>';
+  const status = (f) => (f.widerrufen ? 'Widerrufen' : f.aktiv ? 'Aktiv' : 'Abgelaufen');
+  return `
+    <ul class="liste">
+      ${liste.map((f) => `
+        <li class="eintrag">
+          <div class="inhalt">
+            <span class="badge ${f.aktiv ? '' : 'geplant'}">${status(f)}</span>
+            <h3>${esc(f.titel)}</h3>
+            <p class="meta">${esc(f.empfaenger)} · ${f.anzahl} Eintrag${f.anzahl === 1 ? '' : 'e'} · gültig bis ${fmtDatum(f.ablauf.slice(0, 10))} · ${f.abrufe} Abruf${f.abrufe === 1 ? '' : 'e'}</p>
+            ${f.aktiv ? `
+              <div class="aktionen">
+                <button class="btn ghost small" type="button" data-link="${f.token}">Link anzeigen</button>
+                <button class="btn ghost small" type="button" data-widerruf="${f.id}">Widerrufen</button>
+              </div>` : ''}
+          </div>
+        </li>`).join('')}
+    </ul>`;
+}
+
+async function viewFreigaben() {
+  setzeTitel('Freigaben');
+  let liste = [];
+  let fehler = '';
+  try { liste = await Api.freigabenLaden(); } catch (e) { fehler = e.message; }
+  const hinweis = freigabeHinweis;
+  freigabeHinweis = '';
+
+  $app.innerHTML = `
+    <h1>Freigaben</h1>
+    <p class="meta">Teilen Sie ausgewählte Einträge zeitlich begrenzt, zum Beispiel für eine Zweitmeinung. Der Link funktioniert nur bis zum Ablauf und lässt sich jederzeit widerrufen. Jeder Abruf wird protokolliert.</p>
+    ${fehler ? `<p class="fehler" role="alert">${esc(fehler)}</p>` : `
+    <form class="card formular" id="freigabe-form" novalidate>
+      <h2>Neue Freigabe</h2>
+      <p class="fehler" id="freigabe-fehler" role="alert" hidden></p>
+      <div class="feld-raster">
+        <label>Titel
+          <input name="titel" maxlength="120" required placeholder="z. B. Zweitmeinung Zahn 26">
+        </label>
+        <label>Empfänger (Name oder Praxis)
+          <input name="empfaenger" maxlength="120" required placeholder="z. B. Praxis Dr. Muster">
+        </label>
+        <label>Gültig für
+          <select name="tage">
+            ${FREIGABE_TAGE.map((t) => `<option value="${t}" ${t === 7 ? 'selected' : ''}>${t} ${t === 1 ? 'Tag' : 'Tage'}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <fieldset class="auswahl">
+        <legend>Einträge auswählen</legend>
+        ${sortiereNeuFirst(EINTRAEGE).map((e) => `
+          <label class="schalter">
+            <input type="checkbox" name="eintrag" value="${e.id}">
+            <span>${fmtDatum(e.datum)} · ${esc(e.titel)}${e.bilder ? ' (mit Röntgenbildern)' : ''}</span>
+          </label>`).join('')}
+      </fieldset>
+      <label class="schalter">
+        <input type="checkbox" name="bilder">
+        <span>Röntgenbilder mitsenden</span>
+      </label>
+      <div class="aktionen"><button class="btn" type="submit">Freigabe erstellen</button></div>
+    </form>`}
+
+    ${hinweis ? `<section class="card" role="status"><h2>Link zur Freigabe</h2><p class="freigabe-link">${esc(hinweis)}</p><p class="meta">Den Link an die Empfängerin oder den Empfänger senden. Er ist nur bis zum Ablauf gültig.</p></section>` : ''}
+
+    ${fehler ? '' : `
+    <section class="card">
+      <h2>Ihre Freigaben</h2>
+      ${freigabeListeHtml(liste)}
+    </section>`}`;
+
+  const form = document.getElementById('freigabe-form');
+  if (form) form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fehlerEl = document.getElementById('freigabe-fehler');
+    const fd = new FormData(form);
+    const titel = fd.get('titel').trim();
+    const empfaenger = fd.get('empfaenger').trim();
+    const ids = fd.getAll('eintrag');
+    let problem = '';
+    if (!titel || !empfaenger) problem = 'Bitte Titel und Empfänger angeben.';
+    else if (!ids.length) problem = 'Bitte mindestens einen Eintrag auswählen.';
+    if (problem) { fehlerEl.textContent = problem; fehlerEl.hidden = false; return; }
+
+    // Momentaufnahme der gewählten Einträge; Röntgenbilder nur auf Wunsch
+    const mitBildern = fd.get('bilder') === 'on';
+    const eintraege = EINTRAEGE.filter((e) => ids.includes(e.id)).map((e) => ({
+      id: e.id, datum: e.datum, typ: e.typ, zaehne: e.zaehne, titel: e.titel, text: e.text,
+      behandler: { name: e.behandler.name, praxis: e.behandler.praxis, fachrichtung: e.behandler.fachrichtung },
+      material: e.material || '',
+      ...(mitBildern && e.bilder ? { bilder: e.bilder } : {}),
+    }));
+    try {
+      const { link } = await Api.freigabeErstellen({ titel, empfaenger, tage: Number(fd.get('tage')), eintraege });
+      freigabeHinweis = freigabeLink(link.replace('#/geteilt/', ''));
+      viewFreigaben();
+    } catch (e) {
+      fehlerEl.textContent = e.message;
+      fehlerEl.hidden = false;
+    }
+  });
+
+  $app.querySelectorAll('[data-link]').forEach((btn) => btn.addEventListener('click', () => {
+    freigabeHinweis = freigabeLink(btn.dataset.link);
+    viewFreigaben();
+  }));
+  $app.querySelectorAll('[data-widerruf]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (!confirm('Diese Freigabe wirklich widerrufen? Der Link funktioniert danach nicht mehr.')) return;
+    try {
+      await Api.freigabeWiderrufen(btn.dataset.widerruf);
+    } catch (e) {
+      freigabeHinweis = e.message;
+    }
+    viewFreigaben();
+  }));
+}
+
+// Öffentliche Ansicht einer Freigabe, ohne Anmeldung (nur lesen)
+async function viewGeteilt(token) {
+  setChrome(false);
+  setzeTitel('Geteilte Einträge');
+  try {
+    const f = await Api.geteilt(token);
+    $app.innerHTML = `
+      <section class="card">
+        <p class="meta">Geteilt über die Dental App · gültig bis ${fmtDatum(f.ablauf.slice(0, 10))}</p>
+        <h1>${esc(f.titel)}</h1>
+        <p>Für: <strong>${esc(f.empfaenger)}</strong><br>Patientin bzw. Patient: ${esc(f.patient)}</p>
+        <p class="hinweis">Diese Ansicht dient nur zum Lesen. Der Abruf wird bei der Patientin bzw. beim Patienten protokolliert.</p>
+      </section>
+      ${f.eintraege.map((e) => `
+        <article class="card eintrag-detail">
+          <header>
+            <span class="badge">${esc(TYP[e.typ])}</span>
+            <h2>${esc(e.titel)}</h2>
+            <p class="meta">${fmtDatum(e.datum)} · ${esc(e.behandler.name)}${e.behandler.praxis ? ' · ' + esc(e.behandler.praxis) : ''}</p>
+          </header>
+          ${e.zaehne.length ? `<p><strong>Zähne (FDI):</strong> ${e.zaehne.join(', ')}</p>` : ''}
+          ${e.material ? `<p><strong>Material:</strong> ${esc(e.material)}</p>` : ''}
+          <p>${esc(e.text)}</p>
+          ${e.bilder ? galerieHtml(e.bilder) : ''}
+        </article>`).join('')}`;
+    bindeGalerie();
+  } catch (e) {
+    $app.innerHTML = `<section class="card"><h1>Freigabe nicht verfügbar</h1><p class="fehler" role="alert">${esc(e.message)}</p></section>`;
+  }
+}
+
+// ---------- Offline-Betrieb ----------
+
+function registriereOffline() {
+  // Auf Capacitor (eigenes Schema) und in Dateien gibt es keinen Service Worker
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+</script>
+<script>
 // Dental App – Oberfläche und Routing (kein Framework, keine Abhängigkeiten)
 
 const $app = document.getElementById('app');
@@ -824,6 +1354,7 @@ const QUADRANT = { 1: 'Oberkiefer rechts', 2: 'Oberkiefer links', 3: 'Unterkiefe
 
 let loginFehler = '';
 let filter = { typ: 'alle', jahr: 'alle', zahn: '', suche: '' };
+let aktuelleTreffer = [];
 
 // ---------- Hilfsfunktionen ----------
 
@@ -935,30 +1466,32 @@ async function viewUebersicht() {
   $app.innerHTML = `
     <section class="kopf">
       <div>
-        <h1>Hallo, ${esc(s.identity.name.split(' ')[0])}</h1>
+        <h1><span data-i18n="hallo">Hallo</span>, ${esc(s.identity.name.split(' ')[0])}</h1>
         <p class="meta">${esc(PATIENT.name)} · geb. ${fmtDatum(PATIENT.geburtsdatum)} · SV-Nr. ${esc(PATIENT.svnr_maskiert)}</p>
       </div>
-      <a class="btn" href="#/verlauf">Gesamten Verlauf ansehen</a>
+      <a class="btn" href="#/verlauf" data-i18n="verlauf_oeffnen">Gesamten Verlauf ansehen</a>
     </section>
 
     <div class="raster">
       ${naechsterTerminKarte(await Api.termine())}
       <article class="card schema-card">
-        <h2>Ihr Zahnstatus</h2>
+        <h2 data-i18n="h_zahnstatus">Ihr Zahnstatus</h2>
         ${zahnschemaHtml()}
         ${legendeHtml()}
       </article>
 
       <article class="card">
-        <h2>Nächste Schritte</h2>
+        <h2 data-i18n="h_schritte">Nächste Schritte</h2>
         <ul class="aufgaben">
           <li><strong>Nächste Vorsorge:</strong> ca. ${fmtDatum(naechsteIso)}<br><span class="meta">Richtwert: 6 Monate nach letzter Prophylaxe</span></li>
           ${geplant.map((e) => `<li><strong>Geplant:</strong> ${esc(e.titel)}<br><span class="meta">Zahn ${e.zaehne.join(', ')} · ${esc(e.behandler.praxis)}</span></li>`).join('') || '<li>Keine offenen Behandlungen.</li>'}
         </ul>
       </article>
 
+      ${await erinnerungKarteHtml(naechsteIso)}
+
       <article class="card">
-        <h2>Kosten ${jahresJetzt}</h2>
+        <h2><span data-i18n="h_kosten">Kosten</span> ${jahresJetzt}</h2>
         <dl class="kosten">
           <dt>Behandlungskosten</dt><dd>${fmtEuro(gesamt)}</dd>
           <dt>Kassenanteil</dt><dd>${fmtEuro(kasse)}</dd>
@@ -968,10 +1501,12 @@ async function viewUebersicht() {
       </article>
 
       <article class="card breit">
-        <h2>Letzte Einträge</h2>
+        <h2 data-i18n="h_letzte">Letzte Einträge</h2>
         <ul class="liste">${letzte.map(eintragKarte).join('')}</ul>
       </article>
     </div>`;
+  bindeErinnerungen();
+  wendeEinstellungenAn();
 }
 
 function viewVerlauf() {
@@ -1001,6 +1536,7 @@ function viewVerlauf() {
       <button class="btn ghost" type="reset">Zurücksetzen</button>
     </form>
     <p id="trefferzahl" class="meta" aria-live="polite"></p>
+    <p><button class="btn ghost small" type="button" id="csv-btn">Als CSV exportieren</button></p>
     <ol class="liste verlauf" id="liste"></ol>`;
 
   const form = document.getElementById('filter-form');
@@ -1011,6 +1547,9 @@ function viewVerlauf() {
   };
   form.addEventListener('input', aktualisieren);
   form.addEventListener('reset', () => { setTimeout(() => { filter = { typ: 'alle', jahr: 'alle', zahn: '', suche: '' }; renderListe(); }); });
+  document.getElementById('csv-btn').addEventListener('click', () => {
+    herunterladen(verlaufAlsCsv(aktuelleTreffer), 'text/csv;charset=utf-8', 'dental-app-verlauf.csv');
+  });
   renderListe();
 }
 
@@ -1020,6 +1559,7 @@ function renderListe() {
     (filter.jahr === 'alle' || jahr(e.datum) === filter.jahr) &&
     (!filter.zahn || e.zaehne.some((z) => String(z) === filter.zahn)) &&
     (!filter.suche || [e.titel, e.text, e.behandler.name, e.behandler.praxis, e.material || ''].join(' ').toLowerCase().includes(filter.suche)));
+  aktuelleTreffer = treffer;
   document.getElementById('liste').innerHTML = treffer.map(eintragKarte).join('') || '<li class="leer">Keine Einträge für diese Auswahl.</li>';
   document.getElementById('trefferzahl').textContent = `${treffer.length} von ${EINTRAEGE.length} Einträgen`;
 }
@@ -1043,7 +1583,7 @@ function viewZahn(nr) {
       </div>
     </section>
     <h2>Verlauf dieses Zahns</h2>
-    ${verlauf.length ? `<ol class="liste verlauf">${verlauf.map(eintragKarte).join('')}</ol>` : '<p class="leer">Für diesen Zahn gibt es keine Einträge.</p>'}`;
+    ${verlauf.length ? zeitachseHtml(verlauf, n) : '<p class="leer">Für diesen Zahn gibt es keine Einträge.</p>'}`;
 }
 
 function viewEintrag(id) {
@@ -1074,6 +1614,7 @@ function viewEintrag(id) {
       ${e.bilder ? `<h2>Röntgenbilder</h2>${galerieHtml(e.bilder)}` : ''}
       <div class="aktionen nicht-drucken">
         <button class="btn ghost" type="button" id="print-btn">Drucken</button>
+        <button class="btn ghost" type="button" id="vorlesen-btn" data-i18n="vorlesen">Vorlesen</button>
         <button class="btn ghost" type="button" id="json-btn">Als Datei exportieren</button>
       </div>
     </article>
@@ -1086,6 +1627,7 @@ function viewEintrag(id) {
     exportiere({ schema: 'dental-app-eintrag-v1', eintrag: ohneBilderdaten(e) }, `dental-app-${e.id}.json`);
   });
   bindeGalerie();
+  bindeVorlesen(e);
 }
 
 // Galerie für Röntgenbilder (Klick öffnet das Bild groß im Dialog)
@@ -1407,6 +1949,8 @@ async function viewProfil() {
       </div>
     </form>
 
+    ${einstellungenHtml()}
+
     <section class="card">
       <h2>Konto</h2>
       <div class="aktionen">
@@ -1445,6 +1989,7 @@ async function viewProfil() {
       status.textContent = '';
     }
   });
+  bindeEinstellungen();
   document.getElementById('profil-abmelden').addEventListener('click', () => {
     Auth.logout();
     location.hash = '#/login';
@@ -1461,6 +2006,9 @@ async function viewProfil() {
 
 async function routeIntern() {
   const pfad = location.hash.replace(/^#/, '') || '/';
+  // Geteilte Freigaben sind ohne Anmeldung abrufbar
+  const geteiltPfad = pfad.match(/^\/geteilt\/([\w-]{20,})$/);
+  if (geteiltPfad) return viewGeteilt(geteiltPfad[1]);
   const s = Auth.getSession();
   setChrome(!!s);
   if (!s) return viewLogin();
@@ -1471,6 +2019,8 @@ async function routeIntern() {
   if (pfad === '/' || pfad === '/login' || pfad === '/uebersicht') return viewUebersicht();
   if (pfad === '/verlauf') return viewVerlauf();
   if (pfad === '/roentgen') return viewRoentgen();
+  if (pfad === '/plan') return viewPlan();
+  if (pfad === '/freigaben') return viewFreigaben();
   if (pfad === '/termine') return viewTermine();
   if (pfad === '/profil') return viewProfil();
   if ((m = pfad.match(/^\/zahn\/(\d{2})$/))) return viewZahn(m[1]);
@@ -1480,6 +2030,7 @@ async function routeIntern() {
 }
 
 async function route() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
   try {
     await routeIntern();
   } catch (e) {
@@ -1487,10 +2038,12 @@ async function route() {
       Auth.logout();
       loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
       location.hash = '#/login';
-      return routeIntern();
+      await routeIntern();
+    } else {
+      $app.innerHTML = `<section class="card"><h1>Fehler</h1><p class="fehler" role="alert">${esc(e.message)}</p><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
     }
-    $app.innerHTML = `<section class="card"><h1>Fehler</h1><p class="fehler" role="alert">${esc(e.message)}</p><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
   }
+  wendeEinstellungenAn();
 }
 
 $logout.addEventListener('click', () => {
@@ -1500,6 +2053,7 @@ $logout.addEventListener('click', () => {
 });
 
 (async function init() {
+  registriereOffline();
   try {
     if (await Auth.handleCallback()) location.hash = '#/uebersicht';
   } catch (e) {
@@ -1511,7 +2065,7 @@ $logout.addEventListener('click', () => {
 
   // Sitzungsablauf: Wenn die Sitzung abläuft, zurück zur Anmeldung
   setInterval(() => {
-    if (!Auth.getSession() && !$app.querySelector('.login')) {
+    if (!Auth.getSession() && !$app.querySelector('.login') && !location.hash.startsWith('#/geteilt/')) {
       loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
       location.hash = '#/login';
       route();

@@ -29,6 +29,7 @@ const QUADRANT = { 1: 'Oberkiefer rechts', 2: 'Oberkiefer links', 3: 'Unterkiefe
 
 let loginFehler = '';
 let filter = { typ: 'alle', jahr: 'alle', zahn: '', suche: '' };
+let aktuelleTreffer = [];
 
 // ---------- Hilfsfunktionen ----------
 
@@ -140,30 +141,32 @@ async function viewUebersicht() {
   $app.innerHTML = `
     <section class="kopf">
       <div>
-        <h1>Hallo, ${esc(s.identity.name.split(' ')[0])}</h1>
+        <h1><span data-i18n="hallo">Hallo</span>, ${esc(s.identity.name.split(' ')[0])}</h1>
         <p class="meta">${esc(PATIENT.name)} · geb. ${fmtDatum(PATIENT.geburtsdatum)} · SV-Nr. ${esc(PATIENT.svnr_maskiert)}</p>
       </div>
-      <a class="btn" href="#/verlauf">Gesamten Verlauf ansehen</a>
+      <a class="btn" href="#/verlauf" data-i18n="verlauf_oeffnen">Gesamten Verlauf ansehen</a>
     </section>
 
     <div class="raster">
       ${naechsterTerminKarte(await Api.termine())}
       <article class="card schema-card">
-        <h2>Ihr Zahnstatus</h2>
+        <h2 data-i18n="h_zahnstatus">Ihr Zahnstatus</h2>
         ${zahnschemaHtml()}
         ${legendeHtml()}
       </article>
 
       <article class="card">
-        <h2>Nächste Schritte</h2>
+        <h2 data-i18n="h_schritte">Nächste Schritte</h2>
         <ul class="aufgaben">
           <li><strong>Nächste Vorsorge:</strong> ca. ${fmtDatum(naechsteIso)}<br><span class="meta">Richtwert: 6 Monate nach letzter Prophylaxe</span></li>
           ${geplant.map((e) => `<li><strong>Geplant:</strong> ${esc(e.titel)}<br><span class="meta">Zahn ${e.zaehne.join(', ')} · ${esc(e.behandler.praxis)}</span></li>`).join('') || '<li>Keine offenen Behandlungen.</li>'}
         </ul>
       </article>
 
+      ${await erinnerungKarteHtml(naechsteIso)}
+
       <article class="card">
-        <h2>Kosten ${jahresJetzt}</h2>
+        <h2><span data-i18n="h_kosten">Kosten</span> ${jahresJetzt}</h2>
         <dl class="kosten">
           <dt>Behandlungskosten</dt><dd>${fmtEuro(gesamt)}</dd>
           <dt>Kassenanteil</dt><dd>${fmtEuro(kasse)}</dd>
@@ -173,10 +176,12 @@ async function viewUebersicht() {
       </article>
 
       <article class="card breit">
-        <h2>Letzte Einträge</h2>
+        <h2 data-i18n="h_letzte">Letzte Einträge</h2>
         <ul class="liste">${letzte.map(eintragKarte).join('')}</ul>
       </article>
     </div>`;
+  bindeErinnerungen();
+  wendeEinstellungenAn();
 }
 
 function viewVerlauf() {
@@ -206,6 +211,7 @@ function viewVerlauf() {
       <button class="btn ghost" type="reset">Zurücksetzen</button>
     </form>
     <p id="trefferzahl" class="meta" aria-live="polite"></p>
+    <p><button class="btn ghost small" type="button" id="csv-btn">Als CSV exportieren</button></p>
     <ol class="liste verlauf" id="liste"></ol>`;
 
   const form = document.getElementById('filter-form');
@@ -216,6 +222,9 @@ function viewVerlauf() {
   };
   form.addEventListener('input', aktualisieren);
   form.addEventListener('reset', () => { setTimeout(() => { filter = { typ: 'alle', jahr: 'alle', zahn: '', suche: '' }; renderListe(); }); });
+  document.getElementById('csv-btn').addEventListener('click', () => {
+    herunterladen(verlaufAlsCsv(aktuelleTreffer), 'text/csv;charset=utf-8', 'dental-app-verlauf.csv');
+  });
   renderListe();
 }
 
@@ -225,6 +234,7 @@ function renderListe() {
     (filter.jahr === 'alle' || jahr(e.datum) === filter.jahr) &&
     (!filter.zahn || e.zaehne.some((z) => String(z) === filter.zahn)) &&
     (!filter.suche || [e.titel, e.text, e.behandler.name, e.behandler.praxis, e.material || ''].join(' ').toLowerCase().includes(filter.suche)));
+  aktuelleTreffer = treffer;
   document.getElementById('liste').innerHTML = treffer.map(eintragKarte).join('') || '<li class="leer">Keine Einträge für diese Auswahl.</li>';
   document.getElementById('trefferzahl').textContent = `${treffer.length} von ${EINTRAEGE.length} Einträgen`;
 }
@@ -248,7 +258,7 @@ function viewZahn(nr) {
       </div>
     </section>
     <h2>Verlauf dieses Zahns</h2>
-    ${verlauf.length ? `<ol class="liste verlauf">${verlauf.map(eintragKarte).join('')}</ol>` : '<p class="leer">Für diesen Zahn gibt es keine Einträge.</p>'}`;
+    ${verlauf.length ? zeitachseHtml(verlauf, n) : '<p class="leer">Für diesen Zahn gibt es keine Einträge.</p>'}`;
 }
 
 function viewEintrag(id) {
@@ -279,6 +289,7 @@ function viewEintrag(id) {
       ${e.bilder ? `<h2>Röntgenbilder</h2>${galerieHtml(e.bilder)}` : ''}
       <div class="aktionen nicht-drucken">
         <button class="btn ghost" type="button" id="print-btn">Drucken</button>
+        <button class="btn ghost" type="button" id="vorlesen-btn" data-i18n="vorlesen">Vorlesen</button>
         <button class="btn ghost" type="button" id="json-btn">Als Datei exportieren</button>
       </div>
     </article>
@@ -291,6 +302,7 @@ function viewEintrag(id) {
     exportiere({ schema: 'dental-app-eintrag-v1', eintrag: ohneBilderdaten(e) }, `dental-app-${e.id}.json`);
   });
   bindeGalerie();
+  bindeVorlesen(e);
 }
 
 // Galerie für Röntgenbilder (Klick öffnet das Bild groß im Dialog)
@@ -612,6 +624,8 @@ async function viewProfil() {
       </div>
     </form>
 
+    ${einstellungenHtml()}
+
     <section class="card">
       <h2>Konto</h2>
       <div class="aktionen">
@@ -650,6 +664,7 @@ async function viewProfil() {
       status.textContent = '';
     }
   });
+  bindeEinstellungen();
   document.getElementById('profil-abmelden').addEventListener('click', () => {
     Auth.logout();
     location.hash = '#/login';
@@ -666,6 +681,9 @@ async function viewProfil() {
 
 async function routeIntern() {
   const pfad = location.hash.replace(/^#/, '') || '/';
+  // Geteilte Freigaben sind ohne Anmeldung abrufbar
+  const geteiltPfad = pfad.match(/^\/geteilt\/([\w-]{20,})$/);
+  if (geteiltPfad) return viewGeteilt(geteiltPfad[1]);
   const s = Auth.getSession();
   setChrome(!!s);
   if (!s) return viewLogin();
@@ -676,6 +694,8 @@ async function routeIntern() {
   if (pfad === '/' || pfad === '/login' || pfad === '/uebersicht') return viewUebersicht();
   if (pfad === '/verlauf') return viewVerlauf();
   if (pfad === '/roentgen') return viewRoentgen();
+  if (pfad === '/plan') return viewPlan();
+  if (pfad === '/freigaben') return viewFreigaben();
   if (pfad === '/termine') return viewTermine();
   if (pfad === '/profil') return viewProfil();
   if ((m = pfad.match(/^\/zahn\/(\d{2})$/))) return viewZahn(m[1]);
@@ -685,6 +705,7 @@ async function routeIntern() {
 }
 
 async function route() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
   try {
     await routeIntern();
   } catch (e) {
@@ -692,10 +713,12 @@ async function route() {
       Auth.logout();
       loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
       location.hash = '#/login';
-      return routeIntern();
+      await routeIntern();
+    } else {
+      $app.innerHTML = `<section class="card"><h1>Fehler</h1><p class="fehler" role="alert">${esc(e.message)}</p><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
     }
-    $app.innerHTML = `<section class="card"><h1>Fehler</h1><p class="fehler" role="alert">${esc(e.message)}</p><p><a href="#/uebersicht">Zur Übersicht</a></p></section>`;
   }
+  wendeEinstellungenAn();
 }
 
 $logout.addEventListener('click', () => {
@@ -705,6 +728,7 @@ $logout.addEventListener('click', () => {
 });
 
 (async function init() {
+  registriereOffline();
   try {
     if (await Auth.handleCallback()) location.hash = '#/uebersicht';
   } catch (e) {
@@ -716,7 +740,7 @@ $logout.addEventListener('click', () => {
 
   // Sitzungsablauf: Wenn die Sitzung abläuft, zurück zur Anmeldung
   setInterval(() => {
-    if (!Auth.getSession() && !$app.querySelector('.login')) {
+    if (!Auth.getSession() && !$app.querySelector('.login') && !location.hash.startsWith('#/geteilt/')) {
       loginFehler = 'Sie wurden aus Sicherheitsgründen abgemeldet. Bitte erneut anmelden.';
       location.hash = '#/login';
       route();

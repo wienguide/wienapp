@@ -131,10 +131,42 @@ const Api = (() => {
     return mitFallback(async () => { await anfrage('PUT', '/api/profil', { ...PROFIL_STANDARD }); }, () => {});
   }
 
+  // ---- Kostenplan (Entscheidungen: angenommen | abgelehnt | offen) ----
+  async function planEntscheidungen() {
+    return mitFallback(async () => (await anfrage('GET', '/api/plan')).entscheidungen,
+      () => lokal.lese('dental-app.plan', {}));
+  }
+
+  async function planSetzen(id, entscheidung) {
+    return mitFallback(async () => (await anfrage('PUT', `/api/plan/${encodeURIComponent(id)}`, { entscheidung })).entscheidung, () => {
+      const map = lokal.lese('dental-app.plan', {});
+      map[id] = entscheidung;
+      lokal.schreibe('dental-app.plan', map);
+      return entscheidung;
+    });
+  }
+
+  // ---- Freigaben (Zweitmeinung): nur mit Verbindung zum Server ----
+  async function mitServer(fn) {
+    try { return await fn(); } catch (e) {
+      if (e instanceof Offline) throw new Error('Freigaben benötigen eine Verbindung zum Server.');
+      throw e;
+    }
+  }
+
+  const freigabenLaden = () => mitServer(async () => (await anfrage('GET', '/api/freigaben')).freigaben);
+  const freigabeErstellen = (f) => mitServer(() => anfrage('POST', '/api/freigaben', f));
+  const freigabeWiderrufen = (id) => mitServer(async () =>
+    (await anfrage('POST', `/api/freigaben/${encodeURIComponent(id)}/widerruf`, {})).freigabe);
+  // Öffentlich abrufbar über den Link, ohne Anmeldung
+  const geteilt = (token) => mitServer(() => anfrage('GET', `/api/geteilt/${encodeURIComponent(token)}`));
+
   return {
     demoLogin, setzeToken, abmelden,
     termine, terminAnfragen, terminStornieren, terminPruefung,
     profil, profilSpeichern, profilZuruecksetzen,
+    planEntscheidungen, planSetzen,
+    freigabenLaden, freigabeErstellen, freigabeWiderrufen, geteilt,
     SitzungAbgelaufen,
   };
 })();

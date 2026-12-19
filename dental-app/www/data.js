@@ -133,3 +133,10 @@ const TERMINE_SEED = [
   { id: 't2', datum: '2027-01-08', uhrzeit: '14:30', praxis: 'beispiel', grund: 'Füllung oder Behandlungsplan', status: 'angefragt', notiz: 'Karies an Zahn 26 besprechen' },
   { id: 't3', datum: '2026-09-15', uhrzeit: '08:30', praxis: 'roentgen', grund: 'Sonstiges', status: 'erledigt', notiz: 'Panorama-Röntgen' },
 ];
+
+// Kostenplan vorab (fiktive Testdaten). Entscheidungen speichert der Server bzw. der Browser.
+const PLAN_SEED = [
+  { id: 'p1', titel: 'Füllung Zahn 26', zaehne: [26], beschreibung: 'Kariöse Stelle entfernen und mit Komposit füllen.', kosten: 95, kassenanteil: 47.5 },
+  { id: 'p2', titel: 'Professionelle Zahnreinigung', zaehne: [], beschreibung: 'Entfernung von Zahnstein und Verfärbungen, Mundhygiene-Beratung.', kosten: 120, kassenanteil: 60 },
+  { id: 'p3', titel: 'Kontrolle Zahn 48 (Weisheitszahn)', zaehne: [48], beschreibung: 'Beobachtung des Weisheitszahns. Derzeit ist keine Behandlung nötig.', kosten: 0, kassenanteil: 0 },
+];

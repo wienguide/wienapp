@@ -46,6 +46,13 @@ Die Action `.github/workflows/dental-app-build.yml` baut bei jedem Push auf `den
 | Zahn-Detail | Aktueller Zustand und kompletter Verlauf eines Zahns |
 | Eintrag | Befund, Material, Behandelnde, Kosten, Kassen- und Eigenanteil, Drucken, Export als JSON |
 | Zugriff und Protokoll | Wer hat wann zugegriffen, Freigabe für Zahnordinationen, Gesamtexport aller Daten |
+| Zeitachse pro Zahn | Jeder Befund eines Zahns in zeitlicher Reihenfolge, mit dem Zustand danach |
+| Vorsorge-Erinnerungen | Termine als Kalenderdatei (.ics) mit Erinnerung 7 Tage vorher |
+| Kostenplan | Vorab-Kosten je Behandlung, Entscheidung annehmen, ablehnen oder offen lassen. Abgelehnte Positionen zählen nicht zur Summe |
+| Freigaben (Zweitmeinung) | Ausgewählte Einträge für 1 bis 90 Tage per Link teilen. Der Link ist ohne Anmeldung nur lesbar, lässt sich widerrufen und jeder Abruf wird protokolliert. Braucht den Server |
+| Verlauf als CSV | Gefilterte Einträge als CSV (Semikolon, UTF-8 mit BOM) für Tabellenkalkulationen |
+| Sprache und Barrierefreiheit | Deutsch, Englisch, Kroatisch, Serbisch, Türkisch für Navigation und Startseite. Schriftgröße, hoher Kontrast, Vorlesen des Befunds. Befunde bleiben auf Deutsch |
+| Offline | Service Worker und Manifest: die Oberfläche startet auch ohne Verbindung und lässt sich auf den Startbildschirm legen. Personenbezogene Daten werden nicht zwischengespeichert |
 
 Die Sitzung endet nach 15 Minuten Inaktivität (`ID_AUSTRIA_CONFIG.sessionMinuten`).
 
@@ -138,6 +145,10 @@ Die Demo-Anmeldung auf dem Startbildschirm läuft dann über `POST /api/auth/dem
 | POST | `/api/termine/:id/storno` | Termin stornieren |
 | GET / PUT | `/api/profil` | Kontakt- und Präferenzdaten |
 | GET | `/api/zugriffe` | Zugriffsprotokoll des Benutzers |
+| GET / PUT | `/api/plan`, `/api/plan/:id` | Entscheidungen zum Kostenplan (`angenommen`, `abgelehnt`, `offen`) |
+| GET / POST | `/api/freigaben` | Freigaben auflisten bzw. anlegen (Titel, Empfänger, Gültigkeit 1–90 Tage, 1–50 Einträge als Momentaufnahme) |
+| POST | `/api/freigaben/:id/widerruf` | Freigabe widerrufen |
+| GET | `/api/geteilt/:token` | Öffentlich, ohne Anmeldung: geteilte Einträge. 404 unbekannt, 410 abgelaufen oder widerrufen |
 
 **Sicherheit im Prototyp:** Sitzungen liegen im Speicher und laufen nach 15 Minuten Inaktivität ab. Schreibende Anfragen brauchen `Content-Type: application/json`. Eingaben werden serverseitig geprüft. Ausgelieferte Dateien haben eine Content-Security-Policy. Für den Echtbetrieb fehlen echte Datenbank, TLS, Rate-Limits und die ID-Austria-Anbindung.
 

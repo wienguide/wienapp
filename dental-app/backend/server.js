@@ -26,7 +26,8 @@ const WWW = path.resolve(__dirname, '..', 'www');
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'data', 'db.json');
 const DEMO_LOGIN = process.env.DEMO_LOGIN !== 'false';
 const SESSION_MIN = 15;
-const MAX_BODY = 16 * 1024;
+// Freigaben enthalten Bilder als Data-URL, daher größere Obergrenze
+const MAX_BODY = 3 * 1024 * 1024;
 const CORS_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 // Suchmaschinen fernhalten (Demo-/Testbetrieb). NOINDEX=false schaltet das ab.
 const NOINDEX = process.env.NOINDEX !== 'false';
@@ -69,7 +70,7 @@ class HttpFehler extends Error {
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 };
 
@@ -137,6 +138,8 @@ function benutzer(sub) {
       profil: { ...PROFIL_STANDARD },
       termine: TERMINE_SEED.map((t) => ({ ...t })),
       zugriffe: [],
+      planEntscheidungen: {},
+      freigaben: [],
     };
   }
   return db.users[sub];
@@ -205,6 +208,62 @@ function profilAusEingabe(b) {
   };
 }
 
+// ---- Freigaben (Zweitmeinung) ----
+const EINTRAG_TYPEN = ['untersuchung', 'prophylaxe', 'befund', 'behandlung', 'roentgen', 'ueberweisung'];
+const PLAN_STATI = ['angenommen', 'abgelehnt', 'offen'];
+
+function kurzText(v, max, name) {
+  const t = v === undefined || v === null ? '' : String(v);
+  if (t.length > max) throw new HttpFehler(422, `Das Feld „${name}“ ist zu lang.`);
+  return t;
+}
+
+// Übernimmt nur bekannte Felder eines Eintrags in die Freigabe
+function eintragKopie(e) {
+  if (!e || typeof e !== 'object') throw new HttpFehler(422, 'Ungültiger Eintrag.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(e.datum))) throw new HttpFehler(422, 'Ungültiges Datum im Eintrag.');
+  if (!EINTRAG_TYPEN.includes(e.typ)) throw new HttpFehler(422, 'Unbekannte Art im Eintrag.');
+  const zaehne = Array.isArray(e.zaehne) ? e.zaehne.map(Number).filter((n) => Number.isInteger(n) && n >= 11 && n <= 48) : [];
+  const b = e.behandler || {};
+  const bilder = Array.isArray(e.bilder) ? e.bilder.slice(0, 10).map((x) => {
+    const src = String(x.src || '');
+    if (!/^data:image\/(svg\+xml|png|jpeg|webp);/.test(src)) throw new HttpFehler(422, 'Ungültiges Bildformat.');
+    return { titel: kurzText(x.titel, 120, 'Bildtitel'), alt: kurzText(x.alt, 300, 'Bildbeschreibung'), src };
+  }) : undefined;
+  return {
+    id: kurzText(e.id, 40, 'ID'),
+    datum: e.datum,
+    typ: e.typ,
+    zaehne,
+    titel: kurzText(e.titel, 200, 'Titel'),
+    text: kurzText(e.text, 2000, 'Text'),
+    behandler: {
+      name: kurzText(b.name, 120, 'Behandler'),
+      praxis: kurzText(b.praxis, 120, 'Praxis'),
+      fachrichtung: kurzText(b.fachrichtung, 120, 'Fachrichtung'),
+    },
+    material: kurzText(e.material, 120, 'Material'),
+    ...(bilder ? { bilder } : {}),
+  };
+}
+
+function freigabeMeta(f) {
+  const aktiv = !f.widerrufen && Date.now() < Date.parse(f.ablauf);
+  return {
+    id: f.id, titel: f.titel, empfaenger: f.empfaenger, erstellt: f.erstellt, ablauf: f.ablauf,
+    widerrufen: f.widerrufen, abrufe: f.abrufe, anzahl: f.eintraege.length, aktiv,
+    token: f.token,
+  };
+}
+
+function freigabeZuToken(token) {
+  for (const u of Object.values(db.users)) {
+    const f = (u.freigaben || []).find((x) => x.token === token);
+    if (f) return { u, f };
+  }
+  return null;
+}
+
 // ---- API-Routen ----
 async function api(req, res, url) {
   const p = url.pathname;
@@ -215,7 +274,7 @@ async function api(req, res, url) {
   if (p === '/api/auth/demo-login' && m === 'POST') {
     if (!DEMO_LOGIN) throw new HttpFehler(404, 'Nicht gefunden.');
     pruefeJson(req); await lesen(req);
-    benutzer(DEMO_IDENTITY.sub);
+    benutzer(DEMO_IDENTITY.sub).name = DEMO_IDENTITY.name;
     const token = neueSitzung(DEMO_IDENTITY);
     return sende(req, res, 200, { token, identity: DEMO_IDENTITY });
   }
@@ -228,6 +287,20 @@ async function api(req, res, url) {
     const s = sitzungAus(req);
     if (s) sessions.delete(s.token);
     return sende(req, res, 204);
+  }
+
+  const geteilt = /^\/api\/geteilt\/([A-Za-z0-9_-]{20,})$/.exec(p);
+  if (geteilt && m === 'GET') {
+    const treffer = freigabeZuToken(geteilt[1]);
+    if (!treffer) throw new HttpFehler(404, 'Diese Freigabe gibt es nicht.');
+    const { u, f } = treffer;
+    if (!freigabeMeta(f).aktiv) throw new HttpFehler(410, 'Diese Freigabe ist abgelaufen oder wurde widerrufen.');
+    f.abrufe += 1;
+    protokolliere(u, `Freigabe an „${f.empfaenger}“ abgerufen`, 'Empfänger der Freigabe');
+    return sende(req, res, 200, {
+      titel: f.titel, empfaenger: f.empfaenger, ablauf: f.ablauf,
+      patient: u.name || '', eintraege: f.eintraege,
+    });
   }
 
   // Ab hier ist eine gültige Sitzung nötig
@@ -287,6 +360,61 @@ async function api(req, res, url) {
     u.profil = profil;
     protokolliere(u, 'Profil geändert', wer);
     return sende(req, res, 200, { profil });
+  }
+
+  if (p === '/api/plan' && m === 'GET') {
+    return sende(req, res, 200, { entscheidungen: u.planEntscheidungen || {} });
+  }
+
+  const planPos = /^\/api\/plan\/([\w-]{1,40})$/.exec(p);
+  if (planPos && m === 'PUT') {
+    pruefeJson(req);
+    const b = await lesen(req);
+    if (!PLAN_STATI.includes(b.entscheidung)) throw new HttpFehler(422, 'Ungültige Entscheidung.');
+    u.planEntscheidungen = u.planEntscheidungen || {};
+    u.planEntscheidungen[planPos[1]] = b.entscheidung;
+    protokolliere(u, `Behandlungsplan „${planPos[1]}“: ${b.entscheidung}`, wer);
+    return sende(req, res, 200, { entscheidung: b.entscheidung });
+  }
+
+  if (p === '/api/freigaben' && m === 'GET') {
+    return sende(req, res, 200, { freigaben: (u.freigaben || []).map(freigabeMeta).reverse() });
+  }
+
+  if (p === '/api/freigaben' && m === 'POST') {
+    pruefeJson(req);
+    const b = await lesen(req);
+    const titel = kurzText(String(b.titel || '').trim(), 120, 'Titel');
+    const empfaenger = kurzText(String(b.empfaenger || '').trim(), 120, 'Empfänger');
+    if (!titel || !empfaenger) throw new HttpFehler(422, 'Titel und Empfänger sind Pflichtfelder.');
+    const tage = Number(b.tage);
+    if (!Number.isInteger(tage) || tage < 1 || tage > 90) throw new HttpFehler(422, 'Die Gültigkeit muss zwischen 1 und 90 Tagen liegen.');
+    if (!Array.isArray(b.eintraege) || b.eintraege.length === 0 || b.eintraege.length > 50) {
+      throw new HttpFehler(422, 'Wählen Sie zwischen 1 und 50 Einträge aus.');
+    }
+    const f = {
+      id: 'f' + crypto.randomBytes(4).toString('hex'),
+      token: crypto.randomBytes(24).toString('base64url'),
+      titel, empfaenger,
+      erstellt: new Date().toISOString(),
+      ablauf: new Date(Date.now() + tage * 86400000).toISOString(),
+      widerrufen: false,
+      abrufe: 0,
+      eintraege: b.eintraege.map(eintragKopie),
+    };
+    u.freigaben = u.freigaben || [];
+    u.freigaben.push(f);
+    protokolliere(u, `Freigabe an „${empfaenger}“ erstellt (${tage} Tage)`, wer);
+    return sende(req, res, 201, { freigabe: freigabeMeta(f), link: '#/geteilt/' + f.token });
+  }
+
+  const widerruf = /^\/api\/freigaben\/(f[0-9a-f]{8})\/widerruf$/.exec(p);
+  if (widerruf && m === 'POST') {
+    const f = (u.freigaben || []).find((x) => x.id === widerruf[1]);
+    if (!f) throw new HttpFehler(404, 'Freigabe nicht gefunden.');
+    f.widerrufen = true;
+    protokolliere(u, `Freigabe an „${f.empfaenger}“ widerrufen`, wer);
+    return sende(req, res, 200, { freigabe: freigabeMeta(f) });
   }
 
   if (p === '/api/zugriffe' && m === 'GET') {
