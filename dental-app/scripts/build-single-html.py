@@ -34,3 +34,9 @@ html = html.replace("</body>", "\n".join(inline) + "\n</body>")
 OUT.parent.mkdir(exist_ok=True)
 OUT.write_text(html, encoding="utf-8")
 print(f"geschrieben: {OUT} ({OUT.stat().st_size // 1024} KB)")
+
+# Begleitdateien für den Home-Bildschirm (Manifest und Icons) neben die HTML-Datei kopieren
+import shutil
+for name in ["manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]:
+    shutil.copy(WWW / name, OUT.parent / name)
+print("Begleitdateien kopiert nach dist/")

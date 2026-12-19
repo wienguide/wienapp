@@ -1,8 +1,8 @@
 // Service Worker: lädt die Oberfläche der App auch ohne Verbindung.
 // Personenbezogene Daten (/api/...) werden bewusst NICHT zwischengespeichert.
 // Bei Änderungen an www/ die Versionsnummer erhöhen, damit Geräte die neuen Dateien laden.
-const CACHE = 'dental-app-v2';
-const SCHALE = ['./', 'index.html', 'styles.css', 'roentgen.js', 'data.js', 'api.js', 'auth.js', 'features.js', 'app.js', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'dental-app-v3';
+const SCHALE = ['./', 'index.html', 'styles.css', 'roentgen.js', 'data.js', 'api.js', 'auth.js', 'features.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(SCHALE)).then(() => self.skipWaiting()));
