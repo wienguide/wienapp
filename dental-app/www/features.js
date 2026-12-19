@@ -22,19 +22,19 @@ const SPRACH_STANDARD = { sprache: 'de-AT', schrift: 'normal', kontrast: false }
 // Übersetzt werden Navigation, Startseite und Schaltflächen. Befunde bleiben auf Deutsch.
 const I18N_SCHLUESSEL = [
   'nav_uebersicht', 'nav_verlauf', 'nav_termine', 'nav_roentgen', 'nav_plan', 'nav_freigaben', 'nav_profil', 'nav_zugriff',
-  'abmelden', 'hallo', 'verlauf_oeffnen', 'h_termin', 'h_zahnstatus', 'h_schritte', 'h_kosten', 'h_letzte', 'h_erinnerung', 'vorlesen',
+  'abmelden', 'hallo', 'verlauf_oeffnen', 'h_termin', 'h_zahnstatus', 'h_schritte', 'h_kosten', 'h_letzte', 'h_erinnerung', 'vorlesen', 'mehr',
 ];
 const I18N_WERTE = {
   'de-AT': ['Übersicht', 'Verlauf', 'Termine', 'Röntgen', 'Kostenplan', 'Freigaben', 'Profil', 'Zugriff',
-    'Abmelden', 'Hallo', 'Gesamten Verlauf ansehen', 'Nächster Termin', 'Ihr Zahnstatus', 'Nächste Schritte', 'Kosten', 'Letzte Einträge', 'Vorsorge-Erinnerungen', 'Vorlesen'],
+    'Abmelden', 'Hallo', 'Gesamten Verlauf ansehen', 'Nächster Termin', 'Ihr Zahnstatus', 'Nächste Schritte', 'Kosten', 'Letzte Einträge', 'Vorsorge-Erinnerungen', 'Vorlesen', 'Mehr'],
   'en-GB': ['Overview', 'History', 'Appointments', 'X-rays', 'Cost plan', 'Sharing', 'Profile', 'Access log',
-    'Log out', 'Hello', 'View full history', 'Next appointment', 'Your tooth status', 'Next steps', 'Costs', 'Recent entries', 'Check-up reminders', 'Read aloud'],
+    'Log out', 'Hello', 'View full history', 'Next appointment', 'Your tooth status', 'Next steps', 'Costs', 'Recent entries', 'Check-up reminders', 'Read aloud', 'More'],
   'hr-HR': ['Pregled', 'Povijest', 'Termini', 'Rendgen', 'Plan troškova', 'Dijeljenje', 'Profil', 'Pristup i evidencija',
-    'Odjava', 'Pozdrav', 'Pogledaj cijelu povijest', 'Sljedeći termin', 'Stanje vaših zuba', 'Sljedeći koraci', 'Troškovi', 'Posljednji unosi', 'Podsjetnici za preglede', 'Čitaj naglas'],
+    'Odjava', 'Pozdrav', 'Pogledaj cijelu povijest', 'Sljedeći termin', 'Stanje vaših zuba', 'Sljedeći koraci', 'Troškovi', 'Posljednji unosi', 'Podsjetnici za preglede', 'Čitaj naglas', 'Više'],
   'sr-RS': ['Pregled', 'Istorija', 'Termini', 'Rendgen', 'Plan troškova', 'Deljenje', 'Profil', 'Pristup i evidencija',
-    'Odjava', 'Zdravo', 'Pogledaj celu istoriju', 'Sledeći termin', 'Stanje vaših zuba', 'Sledeći koraci', 'Troškovi', 'Poslednji unosi', 'Podsetnici za preglede', 'Pročitaj naglas'],
+    'Odjava', 'Zdravo', 'Pogledaj celu istoriju', 'Sledeći termin', 'Stanje vaših zuba', 'Sledeći koraci', 'Troškovi', 'Poslednji unosi', 'Podsetnici za preglede', 'Pročitaj naglas', 'Više'],
   'tr-TR': ['Genel Bakış', 'Geçmiş', 'Randevular', 'Röntgen', 'Tedavi Planı', 'Paylaşım', 'Profil', 'Erişim Kaydı',
-    'Çıkış', 'Merhaba', 'Tüm geçmişi görüntüle', 'Sonraki randevu', 'Diş durumunuz', 'Sonraki adımlar', 'Maliyetler', 'Son kayıtlar', 'Kontrol hatırlatmaları', 'Sesli oku'],
+    'Çıkış', 'Merhaba', 'Tüm geçmişi görüntüle', 'Sonraki randevu', 'Diş durumunuz', 'Sonraki adımlar', 'Maliyetler', 'Son kayıtlar', 'Kontrol hatırlatmaları', 'Sesli oku', 'Daha'],
 };
 const I18N = Object.fromEntries(Object.entries(I18N_WERTE).map(([sprache, werte]) =>
   [sprache, Object.fromEntries(I18N_SCHLUESSEL.map((k, i) => [k, werte[i]]))]));
@@ -422,4 +422,29 @@ function registriereOffline() {
   // Auf Capacitor (eigenes Schema) und in Dateien gibt es keinen Service Worker
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ---------- Navigation ----------
+
+// Auf dem Smartphone: Menü "Mehr" mit den weiteren Seiten ein- und ausklappen
+function menueOffen(offen) {
+  const nav = document.getElementById('nav');
+  const btn = document.getElementById('mehr-btn');
+  if (!nav || !btn) return;
+  nav.classList.toggle('offen', offen);
+  btn.setAttribute('aria-expanded', String(offen));
+}
+
+// Markiert "Mehr", wenn eine der weiteren Seiten gerade geöffnet ist
+function markiereMenue() {
+  const btn = document.getElementById('mehr-btn');
+  if (btn) btn.classList.toggle('aktiv', !!document.querySelector('#mehr-panel a.aktiv'));
+}
+
+function bindeMenue() {
+  const btn = document.getElementById('mehr-btn');
+  if (!btn) return;
+  btn.addEventListener('click', () => menueOffen(!document.getElementById('nav').classList.contains('offen')));
+  document.addEventListener('click', (ev) => { if (!ev.target.closest('#nav')) menueOffen(false); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menueOffen(false); });
 }

@@ -40,7 +40,7 @@
 html, body { margin: 0; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  background: radial-gradient(1200px 500px at 10% -10%, #e4ebfa, transparent 60%), var(--bg);
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
@@ -49,7 +49,7 @@ body {
 }
 a { color: var(--primary); }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 .5rem; }
-h1 { font-size: 1.6rem; }
+h1 { font-size: 1.6rem; letter-spacing: -.02em; }
 h2 { font-size: 1.15rem; }
 h3 { font-size: 1rem; }
 :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
@@ -60,20 +60,29 @@ h3 { font-size: 1rem; }
 }
 .skip:focus { left: 1rem; top: 1rem; }
 
-/* Kopfleiste */
+/* Kopfleiste und Hauptnavigation (Desktop) */
 .topbar {
+  position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
-  background: var(--primary); color: #fff; padding: .75rem 1.25rem;
+  background: linear-gradient(135deg, var(--primary), #26406f); color: #fff;
+  padding: .7rem 1.5rem; box-shadow: 0 4px 16px rgba(15, 26, 51, .15);
 }
-.brand { color: #fff; text-decoration: none; display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; }
-.topbar nav { display: flex; gap: .25rem; flex-wrap: wrap; flex: 1; }
+.brand { color: #fff; text-decoration: none; display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em; }
+.brand svg { background: var(--accent); border-radius: 10px; padding: 5px; }
+.topbar nav { display: flex; gap: .2rem; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.topbar nav::-webkit-scrollbar { display: none; }
 .topbar nav a {
-  color: #d6def0; text-decoration: none; padding: .4rem .75rem; border-radius: 8px;
+  display: flex; align-items: center; gap: .4rem; color: #c9d4ec; text-decoration: none;
+  padding: .45rem .8rem; border-radius: 999px; font-size: .92rem; font-weight: 500; white-space: nowrap;
+  transition: background .15s, color .15s;
 }
-.topbar nav a:hover { background: var(--primary-dark); color: #fff; }
-.topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; font-weight: 600; }
-.topbar .btn.ghost { color: #fff; border-color: #fff; background: transparent; }
-.topbar .btn.ghost:hover { background: var(--primary-dark); }
+.topbar nav a svg, .mehr-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.topbar nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.topbar nav a.aktiv { background: #fff; color: var(--primary); font-weight: 600; }
+.mehr-btn { display: none; }
+.mehr-panel { display: contents; }
+.topbar .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .45); background: transparent; border-radius: 999px; }
+.topbar .btn.ghost:hover { background: rgba(255, 255, 255, .12); }
 
 main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 main:focus { outline: none; }
@@ -81,18 +90,22 @@ main:focus { outline: none; }
 
 /* Karten und Buttons */
 .card {
-  background: var(--card); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem;
-  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  background: var(--card); border: 1px solid rgba(15, 26, 51, .06);
+  border-radius: 18px; padding: 1.3rem; margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 26, 51, .04), 0 10px 30px -18px rgba(15, 26, 51, .25);
 }
+.card h2 { font-size: 1.02rem; font-weight: 650; letter-spacing: -.01em; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
   background: var(--primary); color: #fff; border: 2px solid var(--primary);
-  padding: .6rem 1.1rem; border-radius: 10px; font: inherit; font-weight: 600;
+  padding: .6rem 1.1rem; border-radius: 12px; font: inherit; font-weight: 600;
   text-decoration: none; cursor: pointer;
+  box-shadow: 0 6px 16px -10px rgba(27, 42, 74, .7);
+  transition: background .15s, transform .08s, box-shadow .15s;
 }
+.btn:active { transform: scale(.98); }
 .btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
-.btn.ghost { background: transparent; color: var(--primary-dark); }
+.btn.ghost { background: transparent; color: var(--primary-dark); box-shadow: none; }
 .btn.ghost:hover { background: var(--soft); }
 .btn.small { padding: .35rem .75rem; font-size: .9rem; }
 .btn.id-austria { background: var(--accent); border-color: var(--accent); color: #1b1b1b; width: 100%; font-size: 1.05rem; padding: .85rem; }
@@ -231,21 +244,44 @@ th { color: var(--muted); font-weight: 600; font-size: .85rem; }
   .card { box-shadow: none; border-color: #999; }
 }
 
-/* Smartphones: Navigation als feste Leiste unten, Gerätebereiche berücksichtigen */
+/* Smartphones: Tableiste unten mit fünf Feldern, weitere Seiten im Menü "Mehr" */
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 @media (max-width: 700px) {
-  .topbar { padding-top: calc(.6rem + env(safe-area-inset-top)); }
+  .topbar { padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem; }
   .topbar nav {
-    position: fixed; left: 0; right: 0;
-    bottom: 0; flex: none; order: 9;
-    background: var(--primary-dark); justify-content: space-around;
-    padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); z-index: 5;
-    box-shadow: 0 -2px 8px rgba(0,0,0,.12);
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem;
+    padding: .4rem .4rem calc(.4rem + env(safe-area-inset-bottom));
+    background: rgba(15, 26, 51, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 -8px 24px rgba(15, 26, 51, .18); overflow: visible;
   }
-  .topbar nav a { font-size: .8rem; padding: .4rem .35rem; text-align: center; flex: 0 0 auto; }
-  .topbar nav a.aktiv { background: var(--accent); color: #1b1b1b; }
-  main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
-  .footer { padding-bottom: 5.5rem; }
+  .topbar nav > a, .mehr-btn {
+    flex-direction: column; justify-content: center; gap: .2rem; padding: .45rem .15rem;
+    font-size: .68rem; line-height: 1.15; text-align: center; border-radius: 14px; white-space: normal;
+  }
+  .topbar nav > a svg, .mehr-btn svg { width: 22px; height: 22px; }
+  .topbar nav > a.aktiv, .mehr-btn.aktiv { background: rgba(255, 122, 89, .16); color: #fff; }
+  .topbar nav > a.aktiv svg, .mehr-btn.aktiv svg { color: var(--accent); }
+  .mehr-btn {
+    display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .45rem .15rem;
+    background: none; border: 0; border-radius: 14px; color: #c9d4ec; font: inherit; font-size: .68rem; cursor: pointer;
+  }
+  .mehr-panel {
+    display: none; position: absolute; left: .75rem; right: .75rem; bottom: calc(100% + .6rem);
+    background: #fff; border-radius: 20px; padding: .6rem; gap: .4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    box-shadow: 0 16px 48px rgba(15, 26, 51, .28);
+  }
+  #nav.offen .mehr-panel { display: grid; }
+  #nav .mehr-panel a {
+    flex-direction: row; justify-content: flex-start; gap: .6rem; padding: .75rem;
+    font-size: .95rem; color: var(--primary-dark); background: var(--soft); border-radius: 14px;
+  }
+  #nav .mehr-panel a svg { color: var(--primary); width: 20px; height: 20px; }
+  #nav .mehr-panel a.aktiv { background: var(--accent); color: #1b1b1b; }
+  #nav .mehr-panel a.aktiv svg { color: #1b1b1b; }
+  main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .footer { padding-bottom: 6rem; }
   .raster { grid-template-columns: minmax(0, 1fr); }
   .raster > * { min-width: 0; }
   .kiefer { min-width: 0; }
@@ -277,11 +313,6 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 .termin .termin-kopf { display: flex; gap: 1rem; padding: .8rem 1rem; }
 .termin .datum { min-width: 7rem; font-weight: 600; color: var(--primary); }
 .termin .termin-aktion { padding: 0 1rem .8rem; }
-
-/* ---- Navigation mit mehr Einträgen: horizontal scrollbar ---- */
-.topbar nav { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.topbar nav::-webkit-scrollbar { display: none; }
-.topbar nav a { white-space: nowrap; }
 
 /* ---- Zeitachse pro Zahn ---- */
 .zeitachse { list-style: none; margin: .5rem 0 0 .6rem; padding: 0; border-left: 3px solid var(--border); }
@@ -334,24 +365,49 @@ html.kontrast-hoch .btn.id-austria { background: #ffb000; color: #000; border-co
 html.kontrast-hoch .topbar a, html.kontrast-hoch .topbar .brand { color: #fff; }
 html.kontrast-hoch .topbar nav a[aria-current], html.kontrast-hoch .topbar nav a.aktiv { background: #ffb000; color: #000; }
 
+/* ---- Begrüßung (Übersicht) ---- */
+.hero {
+  background: linear-gradient(135deg, var(--primary) 0%, #2d4a7d 100%); color: #fff;
+  border-radius: 22px; padding: 1.5rem 1.6rem; margin-bottom: 1.25rem; border: 0;
+  box-shadow: 0 18px 40px -22px rgba(15, 26, 51, .7);
+}
+.hero h1 { color: #fff; font-size: 1.8rem; }
+.hero .meta { color: #c9d4ec; }
+.hero .btn { background: #fff; color: var(--primary); border-color: #fff; box-shadow: none; }
+.hero .btn:hover { background: var(--soft); border-color: var(--soft); }
+.raster .card { transition: transform .15s, box-shadow .15s; }
+.raster .card:hover { box-shadow: 0 1px 2px rgba(15, 26, 51, .04), 0 16px 36px -18px rgba(15, 26, 51, .3); }
+.eintrag { transition: transform .15s, box-shadow .15s; }
+.eintrag:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -16px rgba(15, 26, 51, .35); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+@media (max-width: 700px) {
+  .hero { padding: 1.25rem 1.2rem; border-radius: 18px; }
+  .hero h1 { font-size: 1.5rem; }
+  .hero .btn { width: 100%; }
+}
+
 </style>
 </head>
 <body>
   <a class="skip" href="#app">Zum Inhalt springen</a>
   <header class="topbar">
     <a href="#/uebersicht" class="brand" aria-label="Dental App Startseite">
-      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c-2.2 0-4 1.8-4 4.2 0 2.6 1 4.6 1.3 6.6.5 3.1.9 7.2 2.2 7.2 1.3 0 1.6-3.6 2.5-3.6s1.2 3.6 2.5 3.6c1.3 0 1.7-4.1 2.2-7.2.3-2 1.3-4 1.3-6.6C17 4.8 15.2 3 13 3c-1.2 0-1.9.6-3 .6S8.2 3 7 3z" fill="currentColor"/></svg>
+      <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c-2.2 0-4 1.8-4 4.2 0 2.6 1 4.6 1.3 6.6.5 3.1.9 7.2 2.2 7.2 1.3 0 1.6-3.6 2.5-3.6s1.2 3.6 2.5 3.6c1.3 0 1.7-4.1 2.2-7.2.3-2 1.3-4 1.3-6.6C17 4.8 15.2 3 13 3c-1.2 0-1.9.6-3 .6S8.2 3 7 3z" fill="currentColor"/></svg>
       <span>Dental App</span>
     </a>
     <nav id="nav" aria-label="Hauptmenü" hidden>
-      <a href="#/uebersicht" data-i18n="nav_uebersicht">Übersicht</a>
-      <a href="#/verlauf" data-i18n="nav_verlauf">Verlauf</a>
-      <a href="#/termine" data-i18n="nav_termine">Termine</a>
-      <a href="#/roentgen" data-i18n="nav_roentgen">Röntgen</a>
-      <a href="#/plan" data-i18n="nav_plan">Kostenplan</a>
-      <a href="#/freigaben" data-i18n="nav_freigaben">Freigaben</a>
-      <a href="#/profil" data-i18n="nav_profil">Profil</a>
-      <a href="#/zugriff" data-i18n="nav_zugriff">Zugriff</a>
+      <a href="#/uebersicht"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="nav_uebersicht">Übersicht</span></a>
+      <a href="#/verlauf"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span data-i18n="nav_verlauf">Verlauf</span></a>
+      <a href="#/termine"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-i18n="nav_termine">Termine</span></a>
+      <a href="#/roentgen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><span data-i18n="nav_roentgen">Röntgen</span></a>
+      <button type="button" class="mehr-btn" id="mehr-btn" aria-expanded="false" aria-controls="mehr-panel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span data-i18n="mehr">Mehr</span></button>
+      <div class="mehr-panel" id="mehr-panel">
+      <a href="#/plan" class="sekundaer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2M2 10h20"/></svg><span data-i18n="nav_plan">Kostenplan</span></a>
+      <a href="#/freigaben" class="sekundaer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-i18n="nav_freigaben">Freigaben</span></a>
+      <a href="#/profil" class="sekundaer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg><span data-i18n="nav_profil">Profil</span></a>
+      <a href="#/zugriff" class="sekundaer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span data-i18n="nav_zugriff">Zugriff</span></a>
+      </div>
     </nav>
     <button id="logout-btn" class="btn ghost small" type="button" hidden data-i18n="abmelden">Abmelden</button>
   </header>
@@ -920,19 +976,19 @@ const SPRACH_STANDARD = { sprache: 'de-AT', schrift: 'normal', kontrast: false }
 // Übersetzt werden Navigation, Startseite und Schaltflächen. Befunde bleiben auf Deutsch.
 const I18N_SCHLUESSEL = [
   'nav_uebersicht', 'nav_verlauf', 'nav_termine', 'nav_roentgen', 'nav_plan', 'nav_freigaben', 'nav_profil', 'nav_zugriff',
-  'abmelden', 'hallo', 'verlauf_oeffnen', 'h_termin', 'h_zahnstatus', 'h_schritte', 'h_kosten', 'h_letzte', 'h_erinnerung', 'vorlesen',
+  'abmelden', 'hallo', 'verlauf_oeffnen', 'h_termin', 'h_zahnstatus', 'h_schritte', 'h_kosten', 'h_letzte', 'h_erinnerung', 'vorlesen', 'mehr',
 ];
 const I18N_WERTE = {
   'de-AT': ['Übersicht', 'Verlauf', 'Termine', 'Röntgen', 'Kostenplan', 'Freigaben', 'Profil', 'Zugriff',
-    'Abmelden', 'Hallo', 'Gesamten Verlauf ansehen', 'Nächster Termin', 'Ihr Zahnstatus', 'Nächste Schritte', 'Kosten', 'Letzte Einträge', 'Vorsorge-Erinnerungen', 'Vorlesen'],
+    'Abmelden', 'Hallo', 'Gesamten Verlauf ansehen', 'Nächster Termin', 'Ihr Zahnstatus', 'Nächste Schritte', 'Kosten', 'Letzte Einträge', 'Vorsorge-Erinnerungen', 'Vorlesen', 'Mehr'],
   'en-GB': ['Overview', 'History', 'Appointments', 'X-rays', 'Cost plan', 'Sharing', 'Profile', 'Access log',
-    'Log out', 'Hello', 'View full history', 'Next appointment', 'Your tooth status', 'Next steps', 'Costs', 'Recent entries', 'Check-up reminders', 'Read aloud'],
+    'Log out', 'Hello', 'View full history', 'Next appointment', 'Your tooth status', 'Next steps', 'Costs', 'Recent entries', 'Check-up reminders', 'Read aloud', 'More'],
   'hr-HR': ['Pregled', 'Povijest', 'Termini', 'Rendgen', 'Plan troškova', 'Dijeljenje', 'Profil', 'Pristup i evidencija',
-    'Odjava', 'Pozdrav', 'Pogledaj cijelu povijest', 'Sljedeći termin', 'Stanje vaših zuba', 'Sljedeći koraci', 'Troškovi', 'Posljednji unosi', 'Podsjetnici za preglede', 'Čitaj naglas'],
+    'Odjava', 'Pozdrav', 'Pogledaj cijelu povijest', 'Sljedeći termin', 'Stanje vaših zuba', 'Sljedeći koraci', 'Troškovi', 'Posljednji unosi', 'Podsjetnici za preglede', 'Čitaj naglas', 'Više'],
   'sr-RS': ['Pregled', 'Istorija', 'Termini', 'Rendgen', 'Plan troškova', 'Deljenje', 'Profil', 'Pristup i evidencija',
-    'Odjava', 'Zdravo', 'Pogledaj celu istoriju', 'Sledeći termin', 'Stanje vaših zuba', 'Sledeći koraci', 'Troškovi', 'Poslednji unosi', 'Podsetnici za preglede', 'Pročitaj naglas'],
+    'Odjava', 'Zdravo', 'Pogledaj celu istoriju', 'Sledeći termin', 'Stanje vaših zuba', 'Sledeći koraci', 'Troškovi', 'Poslednji unosi', 'Podsetnici za preglede', 'Pročitaj naglas', 'Više'],
   'tr-TR': ['Genel Bakış', 'Geçmiş', 'Randevular', 'Röntgen', 'Tedavi Planı', 'Paylaşım', 'Profil', 'Erişim Kaydı',
-    'Çıkış', 'Merhaba', 'Tüm geçmişi görüntüle', 'Sonraki randevu', 'Diş durumunuz', 'Sonraki adımlar', 'Maliyetler', 'Son kayıtlar', 'Kontrol hatırlatmaları', 'Sesli oku'],
+    'Çıkış', 'Merhaba', 'Tüm geçmişi görüntüle', 'Sonraki randevu', 'Diş durumunuz', 'Sonraki adımlar', 'Maliyetler', 'Son kayıtlar', 'Kontrol hatırlatmaları', 'Sesli oku', 'Daha'],
 };
 const I18N = Object.fromEntries(Object.entries(I18N_WERTE).map(([sprache, werte]) =>
   [sprache, Object.fromEntries(I18N_SCHLUESSEL.map((k, i) => [k, werte[i]]))]));
@@ -1322,6 +1378,31 @@ function registriereOffline() {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+// ---------- Navigation ----------
+
+// Auf dem Smartphone: Menü "Mehr" mit den weiteren Seiten ein- und ausklappen
+function menueOffen(offen) {
+  const nav = document.getElementById('nav');
+  const btn = document.getElementById('mehr-btn');
+  if (!nav || !btn) return;
+  nav.classList.toggle('offen', offen);
+  btn.setAttribute('aria-expanded', String(offen));
+}
+
+// Markiert "Mehr", wenn eine der weiteren Seiten gerade geöffnet ist
+function markiereMenue() {
+  const btn = document.getElementById('mehr-btn');
+  if (btn) btn.classList.toggle('aktiv', !!document.querySelector('#mehr-panel a.aktiv'));
+}
+
+function bindeMenue() {
+  const btn = document.getElementById('mehr-btn');
+  if (!btn) return;
+  btn.addEventListener('click', () => menueOffen(!document.getElementById('nav').classList.contains('offen')));
+  document.addEventListener('click', (ev) => { if (!ev.target.closest('#nav')) menueOffen(false); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menueOffen(false); });
+}
+
 </script>
 <script>
 // Dental App – Oberfläche und Routing (kein Framework, keine Abhängigkeiten)
@@ -1465,7 +1546,7 @@ async function viewUebersicht() {
   const kasse = kosten.reduce((a, e) => a + (e.kassenanteil || 0), 0);
 
   $app.innerHTML = `
-    <section class="kopf">
+    <section class="kopf hero">
       <div>
         <h1><span data-i18n="hallo">Hallo</span>, ${esc(s.identity.name.split(' ')[0])}</h1>
         <p class="meta">${esc(PATIENT.name)} · geb. ${fmtDatum(PATIENT.geburtsdatum)} · SV-Nr. ${esc(PATIENT.svnr_maskiert)}</p>
@@ -2032,6 +2113,7 @@ async function routeIntern() {
 
 async function route() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+  menueOffen(false);
   try {
     await routeIntern();
   } catch (e) {
@@ -2045,6 +2127,7 @@ async function route() {
     }
   }
   wendeEinstellungenAn();
+  markiereMenue();
 }
 
 $logout.addEventListener('click', () => {
@@ -2055,6 +2138,7 @@ $logout.addEventListener('click', () => {
 
 (async function init() {
   registriereOffline();
+  bindeMenue();
   try {
     if (await Auth.handleCallback()) location.hash = '#/uebersicht';
   } catch (e) {

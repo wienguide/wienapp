@@ -139,7 +139,7 @@ async function viewUebersicht() {
   const kasse = kosten.reduce((a, e) => a + (e.kassenanteil || 0), 0);
 
   $app.innerHTML = `
-    <section class="kopf">
+    <section class="kopf hero">
       <div>
         <h1><span data-i18n="hallo">Hallo</span>, ${esc(s.identity.name.split(' ')[0])}</h1>
         <p class="meta">${esc(PATIENT.name)} · geb. ${fmtDatum(PATIENT.geburtsdatum)} · SV-Nr. ${esc(PATIENT.svnr_maskiert)}</p>
@@ -706,6 +706,7 @@ async function routeIntern() {
 
 async function route() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+  menueOffen(false);
   try {
     await routeIntern();
   } catch (e) {
@@ -719,6 +720,7 @@ async function route() {
     }
   }
   wendeEinstellungenAn();
+  markiereMenue();
 }
 
 $logout.addEventListener('click', () => {
@@ -729,6 +731,7 @@ $logout.addEventListener('click', () => {
 
 (async function init() {
   registriereOffline();
+  bindeMenue();
   try {
     if (await Auth.handleCallback()) location.hash = '#/uebersicht';
   } catch (e) {
